@@ -1,11 +1,11 @@
-# TimendeX Showcase Website
+# FocusPulse Showcase Website
 
-Modern, accessible, animation-rich product showcase for **TimendeX** — a multi-company attendance, people, leave, and payroll management app for small teams built with Vite, Firebase, Electron (Windows), and Capacitor (Android).
+Modern, accessible, animation-rich product showcase for **FocusPulse** by **foc-it** — combining a smart Pomodoro timer, 7-day habit grid, active course tasks, and Zenith AI coaching for Web, Windows, and Android.
 
 ## Quick Start
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 npm run dev
 ```
 

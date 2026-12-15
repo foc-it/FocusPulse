@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Download, Github } from 'lucide-react';
@@ -100,7 +100,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
         <div className="hidden items-center gap-1 md:flex" role="tablist" aria-label="Page sections">
           {NAV_ITEMS.map((item) => {
             const isActive =
-              (item.path === '/projects' && location.pathname === '/projects') ||
+              (item.id === 'projects' && location.pathname === item.path) ||
               (location.pathname === '/' && activeNav === item.id);
             return (
               <button
@@ -156,7 +156,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
               <ExpandingButton
                 icon={<Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 label="Download"
-                expandedText={`· v${version}`}
+                expandedText={`Â· v${version}`}
               />
             </button>
           </MagneticButton>
