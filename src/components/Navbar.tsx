@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { Download, Github } from 'lucide-react';
@@ -156,7 +156,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
               <ExpandingButton
                 icon={<Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 label="Download"
-                expandedText={`Â· v${version}`}
+                expandedText={`· v${version}`}
               />
             </button>
           </MagneticButton>

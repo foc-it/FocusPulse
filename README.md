@@ -5,7 +5,7 @@ Modern, accessible, animation-rich product showcase for **FocusPulse** by **foc-
 ## Quick Start
 
 ```bash
-npm install --legacy-peer-deps
+npm install
 npm run dev
 ```
 

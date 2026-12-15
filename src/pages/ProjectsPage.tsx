@@ -1,4 +1,4 @@
-import { Helmet } from 'react-helmet-async';
+import { DocumentHead } from '@/components/DocumentHead';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { MouseSpotlight } from '@/components/animations/MouseSpotlight';
@@ -17,13 +17,10 @@ const OTHER_PROJECTS = [
 export function ProjectsPage() {
   return (
     <>
-      <Helmet>
-        <title>Other Projects — foc-it</title>
-        <meta
-          name="description"
-          content="Explore TimendeX by foc-it — multi-company attendance, people, leave, and payroll management."
-        />
-      </Helmet>
+      <DocumentHead
+        title={`Other Projects — foc-it`}
+        description="Explore TimendeX by foc-it — multi-company attendance, people, leave, and payroll management."
+      />
 
       <section className="mx-auto max-w-5xl px-4 py-14" aria-labelledby="projects-heading">
         <div className="mb-8">

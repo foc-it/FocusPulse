@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { DocumentHead } from '@/components/DocumentHead';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, Check, Copy, Download, ExternalLink, Monitor, Smartphone } from 'lucide-react';
@@ -58,13 +58,10 @@ export function DownloadPage() {
 
   return (
     <>
-      <Helmet>
-        <title>Download FocusPulse v{release.version} — Windows (.exe) &amp; Android (.apk)</title>
-        <meta
-          name="description"
-          content={`Download FocusPulse v${release.version} for Windows (.exe) and Android (.apk) directly from GitHub Releases.`}
-        />
-      </Helmet>
+      <DocumentHead
+        title={`Download FocusPulse v${release.version} — Windows (.exe) & Android (.apk)`}
+        description={`Download FocusPulse v${release.version} for Windows (.exe) and Android (.apk) directly from GitHub Releases.`}
+      />
 
       <section className="mx-auto max-w-5xl px-4 py-14" aria-labelledby="download-heading">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -111,7 +108,7 @@ export function DownloadPage() {
         </div>
 
         <div className="mb-10 max-w-2xl">
-          <Badge variant="indigo">GitHub Latest Release · v{release.version}</Badge>
+          <Badge variant="indigo">GitHub Latest Release · v${release.version}</Badge>
           <h1
             id="download-heading"
             className="font-display mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl dark:text-white"

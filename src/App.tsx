@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
-import { HelmetProvider } from 'react-helmet-async';
 import { MotionConfig } from 'motion/react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -18,7 +17,6 @@ export function App() {
   }, [theme]);
 
   return (
-    <HelmetProvider>
       <MotionConfig reducedMotion="user">
         <HashRouter>
           <div className="flex min-h-screen flex-col bg-[#efeff6] text-slate-900 transition-colors duration-300 dark:bg-[#0b0d17] dark:text-slate-100">
@@ -47,7 +45,6 @@ export function App() {
           </div>
         </HashRouter>
       </MotionConfig>
-    </HelmetProvider>
   );
 }
 

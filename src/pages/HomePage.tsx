@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import { DocumentHead } from '@/components/DocumentHead';
 import { Hero } from '@/components/Hero';
 import { ModuleGrid } from '@/components/ModuleGrid';
 import { KioskBoard } from '@/components/KioskBoard';
@@ -27,13 +27,10 @@ export function HomePage() {
 
   return (
     <>
-      <Helmet>
-        <title>FocusPulse — Pomodoro Timer, Habits, Tasks &amp; Zenith AI</title>
-        <meta
-          name="description"
-          content="FocusPulse is a calm, cross-platform focus, habit, task, and study-planning workspace by foc-it for Web, Windows, and Android."
-        />
-      </Helmet>
+      <DocumentHead
+        title={`FocusPulse — Pomodoro Timer, Habits, Tasks & Zenith AI`}
+        description="FocusPulse is a calm, cross-platform focus, habit, task, and study-planning workspace by foc-it for Web, Windows, and Android."
+      />
 
       <Hero searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
