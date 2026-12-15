@@ -3,23 +3,35 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Check, Copy, Download, ExternalLink, Monitor, Smartphone } from 'lucide-react';
 import { MouseSpotlight } from '@/components/animations/MouseSpotlight';
+import { DownloadErrorToast } from '@/components/DownloadErrorToast';
+import { GITHUB_RELEASE_PAGE, triggerDirectDownload, useLatestRelease } from '@/hooks/useLatestRelease';
 
 export const APP_VERSION = '1.0.1';
-export const RELEASE_PAGE_URL = 'https://github.com/foc-it/FocusPulse/releases/latest';
-export const WINDOWS_DOWNLOAD_URL = `https://github.com/foc-it/FocusPulse/releases/latest/download/FocusPulse_${APP_VERSION}_x64-setup.exe`;
-export const ANDROID_DOWNLOAD_URL = `https://github.com/foc-it/FocusPulse/releases/latest/download/FocusPulse_${APP_VERSION}.apk`;
+export const RELEASE_PAGE_URL = GITHUB_RELEASE_PAGE;
 
 export function DownloadBanner() {
   const [copied, setCopied] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const release = useLatestRelease();
 
   const handleCopyRelease = async () => {
     try {
-      await navigator.clipboard.writeText(RELEASE_PAGE_URL);
+      await navigator.clipboard.writeText(GITHUB_RELEASE_PAGE);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard fallback ignored
     }
+  };
+
+  const handleDirectDownload = (kind: 'exe' | 'apk') => {
+    const url = kind === 'exe' ? release.exeUrl : release.apkUrl;
+    const name = kind === 'exe' ? release.exeName : release.apkName;
+    if (!url || release.error) {
+      setErrorMsg(`${kind} isn't available — try in GitHub Release`);
+      return;
+    }
+    triggerDirectDownload(url, name);
   };
 
   return (
@@ -32,7 +44,7 @@ export function DownloadBanner() {
 
         <div className="relative z-10">
           <span className="inline-flex items-center rounded-full border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-300">
-            GitHub Latest Release · v{APP_VERSION}
+            GitHub Latest Release · v{release.version}
           </span>
 
           <h2
@@ -90,7 +102,7 @@ export function DownloadBanner() {
             </motion.button>
 
             <motion.a
-              href={RELEASE_PAGE_URL}
+              href={GITHUB_RELEASE_PAGE}
               target="_blank"
               rel="noopener noreferrer"
               whileTap={{ scale: 0.96 }}
@@ -103,41 +115,43 @@ export function DownloadBanner() {
 
           <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-2">
             <MouseSpotlight className="rounded-2xl border border-white/10 bg-white/[0.04] transition hover:border-indigo-400/45">
-              <a
-                href={WINDOWS_DOWNLOAD_URL}
-                download={`FocusPulse_${APP_VERSION}_x64-setup.exe`}
-                className="flex items-start justify-between p-5"
+              <button
+                type="button"
+                onClick={() => handleDirectDownload('exe')}
+                className="flex w-full items-start justify-between p-5 text-left cursor-pointer"
               >
                 <div>
                   <Monitor className="h-4 w-4 text-indigo-400" aria-hidden="true" />
                   <p className="mt-4 text-sm font-bold text-white">Windows (x64)</p>
                   <p className="mt-0.5 font-mono text-xs text-indigo-300">
-                    FocusPulse_{APP_VERSION}_x64-setup.exe
+                    {release.exeName}
                   </p>
                 </div>
                 <ArrowUpRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              </a>
+              </button>
             </MouseSpotlight>
 
             <MouseSpotlight className="rounded-2xl border border-white/10 bg-white/[0.04] transition hover:border-indigo-400/45">
-              <a
-                href={ANDROID_DOWNLOAD_URL}
-                download={`FocusPulse_${APP_VERSION}.apk`}
-                className="flex items-start justify-between p-5"
+              <button
+                type="button"
+                onClick={() => handleDirectDownload('apk')}
+                className="flex w-full items-start justify-between p-5 text-left cursor-pointer"
               >
                 <div>
                   <Smartphone className="h-4 w-4 text-indigo-400" aria-hidden="true" />
                   <p className="mt-4 text-sm font-bold text-white">Android APK</p>
                   <p className="mt-0.5 font-mono text-xs text-indigo-300">
-                    FocusPulse_{APP_VERSION}.apk
+                    {release.apkName}
                   </p>
                 </div>
                 <ArrowUpRight className="h-4 w-4 text-slate-400" aria-hidden="true" />
-              </a>
+              </button>
             </MouseSpotlight>
           </div>
         </div>
       </div>
+
+      <DownloadErrorToast message={errorMsg} onClose={() => setErrorMsg(null)} />
     </section>
   );
 }

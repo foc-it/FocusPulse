@@ -12,8 +12,11 @@ interface HeroProps {
   onSearchChange: (value: string) => void;
 }
 
+import { useLatestRelease } from '@/hooks/useLatestRelease';
+
 export function Hero({ searchQuery, onSearchChange }: HeroProps) {
   const prefersReducedMotion = useReducedMotion();
+  const { version } = useLatestRelease();
 
   return (
     <section
@@ -106,7 +109,7 @@ export function Hero({ searchQuery, onSearchChange }: HeroProps) {
           <div className="mb-5 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-indigo-700 dark:text-indigo-300">
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" aria-hidden="true" />
-              Cross-Platform Focus Workspace · FocusPulse v1.0.1
+              Cross-Platform Focus Workspace · FocusPulse v{version}
             </span>
           </div>
 

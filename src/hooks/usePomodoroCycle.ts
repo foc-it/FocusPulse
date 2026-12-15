@@ -11,7 +11,7 @@ export function formatPomodoro(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function usePomodoroCycle(initialSeconds = 17, reducedMotion = false) {
+export function usePomodoroCycle(initialSeconds = 17 * 60, reducedMotion = false) {
   const [seconds, setSeconds] = useState(initialSeconds);
   const [phase, setPhase] = useState<PomodoroPhase>('running');
   const rafRef = useRef<number | null>(null);

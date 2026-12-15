@@ -48,7 +48,7 @@ export function KioskBoard() {
   const [widgets, setWidgets] = useState<BoardWidget[]>(INITIAL_WIDGETS);
   const [density, setDensity] = useState<'compact' | 'expanded'>('expanded');
   const [dismissed, setDismissed] = useState<{ item: BoardWidget; index: number } | null>(null);
-  const pomodoro = usePomodoroCycle(17, prefersReducedMotion ?? false);
+  const pomodoro = usePomodoroCycle(17 * 60, prefersReducedMotion ?? false);
 
   useEffect(() => {
     if (!dismissed) return undefined;

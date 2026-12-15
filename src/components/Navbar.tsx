@@ -5,7 +5,7 @@ import { Download, Github } from 'lucide-react';
 import { ThemeToggle } from '@/components/animations/ThemeToggle';
 import { MagneticButton } from '@/components/animations/MagneticButton';
 import { ExpandingButton } from '@/components/motion/MotionPrimitives';
-import { APP_VERSION } from '@/components/DownloadBanner';
+import { useLatestRelease } from '@/hooks/useLatestRelease';
 import { cn } from '@/lib/utils';
 
 interface NavbarProps {
@@ -23,6 +23,7 @@ const NAV_ITEMS = [
 export function Navbar({ theme, onToggleTheme }: NavbarProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { version } = useLatestRelease();
   const [activeNav, setActiveNav] = useState<string>(
     location.pathname === '/projects' ? 'projects' : 'features'
   );
@@ -142,11 +143,11 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
           </a>
 
           <MagneticButton strength={0.2}>
-            <Link to="/download" aria-label={`Download FocusPulse v${APP_VERSION}`}>
+            <Link to="/download" aria-label={`Download FocusPulse v${version}`}>
               <ExpandingButton
                 icon={<Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                 label="Download"
-                expandedText={`· v${APP_VERSION}`}
+                expandedText={`· v${version}`}
               />
             </Link>
           </MagneticButton>

@@ -6,7 +6,7 @@ import type { FocusModule } from '@/data/modules';
 
 function LivePomodoroPreview() {
   const prefersReducedMotion = useReducedMotion() ?? false;
-  const { formatted, phase, progress } = usePomodoroCycle(17, prefersReducedMotion);
+  const { formatted, phase, progress } = usePomodoroCycle(17 * 60, prefersReducedMotion);
 
   const badgeLabel =
     phase === 'completing' ? 'Complete' : phase === 'resetting' ? 'Resetting 25m' : 'Running';
