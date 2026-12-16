@@ -34,10 +34,10 @@ export function App() {
 
             <main id="main-content" className="flex-1">
               <Routes>
-                <Route path="/" element={<HomePage />} />
+                <Route path="/" element={<HomePage theme={theme} />} />
                 <Route path="/download" element={<DownloadPage />} />
                 <Route path="/projects" element={<ProjectsPage />} />
-                <Route path="*" element={<HomePage />} />
+                <Route path="*" element={<HomePage theme={theme} />} />
               </Routes>
             </main>
 

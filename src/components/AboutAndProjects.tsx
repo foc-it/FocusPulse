@@ -14,7 +14,7 @@ const ABOUT_PILLARS = [
 export function AboutAndProjects() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 space-y-6" aria-labelledby="about-heading">
-      <AnimatedContent distance={40} duration={0.7} stagger={0.1}>
+      <AnimatedContent distance={40} duration={0.7} stagger={0.1} className="flex flex-col gap-6">
         {/* Expanded Full-Width About FocusPulse */}
         <MouseSpotlight
           id="about"

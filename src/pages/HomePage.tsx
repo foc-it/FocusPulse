@@ -3,6 +3,7 @@ import { DocumentHead } from '@/components/DocumentHead';
 import { Hero } from '@/components/Hero';
 import { ModuleGrid } from '@/components/ModuleGrid';
 import { KioskBoard } from '@/components/KioskBoard';
+import { GallerySection } from '@/components/GallerySection';
 import { DownloadBanner } from '@/components/DownloadBanner';
 import { AboutAndProjects } from '@/components/AboutAndProjects';
 import { FlexCarousel, type FlexCarouselItem } from '@/components/animations/FlexCarousel';
@@ -10,7 +11,11 @@ import { AnimatedContent } from '@/components/animations/AnimatedContent';
 import { ModulePreview } from '@/components/previews/ModulePreviews';
 import { FOCUS_MODULES } from '@/data/modules';
 
-export function HomePage() {
+interface HomePageProps {
+  theme: 'dark' | 'light';
+}
+
+export function HomePage({ theme }: HomePageProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const carouselItems: FlexCarouselItem[] = useMemo(
@@ -56,6 +61,10 @@ export function HomePage() {
 
       <AnimatedContent distance={100} direction="vertical" duration={0.8} ease="power3.out" blur={0} stagger={0.08} threshold={0.1}>
         <KioskBoard />
+      </AnimatedContent>
+
+      <AnimatedContent distance={100} direction="vertical" duration={0.8} ease="power3.out" blur={0} stagger={0.08} threshold={0.1}>
+        <GallerySection theme={theme} />
       </AnimatedContent>
 
       <AnimatedContent distance={100} direction="vertical" duration={0.8} ease="power3.out" blur={0} stagger={0.08} threshold={0.1}>
