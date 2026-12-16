@@ -43,6 +43,8 @@ export function HomePage() {
             radius={20}
             squeeze={0.2}
             focusOnClick
+            autoplay
+            interval={5}
             captions
           />
         </section>

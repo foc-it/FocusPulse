@@ -6,9 +6,9 @@ export function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 sm:flex-row">
         <div className="flex items-center gap-2.5">
           <img
-            src="./assets/title.png"
+            src="./assets/logo.png"
             alt="FocusPulse"
-            className="h-5 w-5 object-contain dark:brightness-100 brightness-0"
+            className="h-5 w-5 rounded-md object-cover"
           />
           <span>
             <strong className="font-semibold text-slate-800 dark:text-slate-200">FocusPulse</strong> by{' '}

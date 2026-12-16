@@ -7,6 +7,6 @@
 
 .flex-carousel-track {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   perspective: 1200px;
 }

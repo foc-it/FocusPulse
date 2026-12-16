@@ -33,8 +33,8 @@ export function FlexCarousel({
   radius = 20,
   squeeze = 0.2,
   focusOnClick = true,
-  autoplay = false,
-  interval = 4,
+  autoplay = true,
+  interval = 5,
   captions = true,
   className,
 }: FlexCarouselProps) {
@@ -70,7 +70,16 @@ export function FlexCarousel({
   useEffect(() => {
     if (!autoplay || prefersReducedMotion || hovered || focusedItem || count <= 1) return undefined;
     const id = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % count);
+      setActiveIndex((prev) => {
+        const next = (prev + 1) % count;
+        const track = trackRef.current;
+        const card = track?.children[next] as HTMLElement | undefined;
+        if (track && card) {
+          const targetLeft = Math.max(0, card.offsetLeft - (track.clientWidth - card.clientWidth) / 2);
+          track.scrollTo({ left: targetLeft, behavior: 'smooth' });
+        }
+        return next;
+      });
     }, interval * 1000);
     return () => window.clearInterval(id);
   }, [autoplay, interval, prefersReducedMotion, hovered, focusedItem, count]);
@@ -89,7 +98,10 @@ export function FlexCarousel({
       const next = (prev + dir + count) % count;
       const track = trackRef.current;
       const card = track?.children[next] as HTMLElement | undefined;
-      card?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      if (track && card) {
+        const targetLeft = Math.max(0, card.offsetLeft - (track.clientWidth - card.clientWidth) / 2);
+        track.scrollTo({ left: targetLeft, behavior: 'smooth' });
+      }
       return next;
     });
   };
@@ -204,7 +216,7 @@ export function FlexCarousel({
               style={{ borderRadius: `${radius}px` }}
               aria-label={`${item.title}${item.subtitle ? ` — ${item.subtitle}` : ''}`}
               className={cn(
-                'group relative flex h-full w-[280px] shrink-0 flex-col justify-between overflow-hidden border text-left transition-all duration-300 ease-out sm:w-[320px] cursor-pointer',
+                'group relative flex h-[285px] w-[280px] shrink-0 flex-col justify-between overflow-hidden border text-left transition-all duration-300 ease-out sm:w-[320px] cursor-pointer',
                 isActive
                   ? 'border-indigo-500/45 bg-white shadow-lg shadow-indigo-500/10 dark:bg-[#161928]'
                   : 'border-slate-200/80 bg-white/70 opacity-85 hover:opacity-100 dark:border-white/10 dark:bg-[#161928]/80'
