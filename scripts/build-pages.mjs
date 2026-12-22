@@ -61,7 +61,8 @@ function buildAll() {
   const rootAssetsPagesDir = path.join(pagesDistDir, 'assets');
   if (fs.existsSync(appAssetsDir)) {
     fs.mkdirSync(rootAssetsPagesDir, { recursive: true });
-    fs.cpSync(appAssetsDir, rootAssetsPagesDir, { recursive: true, force: true });
+    // Preserve Showcase assets from site/public/assets (e.g., title.png square hero logo) instead of overwriting with Dashboard assets.
+    fs.cpSync(appAssetsDir, rootAssetsPagesDir, { recursive: true, force: false });
   }
 
   const rawDashIndex = fs.readFileSync(path.join(appDistDir, 'index.html'), 'utf-8');
