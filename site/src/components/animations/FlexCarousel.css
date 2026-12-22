@@ -1,0 +1,12 @@
+.flex-carousel-root {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+
+.flex-carousel-track {
+  display: flex;
+  align-items: stretch;
+  perspective: 1200px;
+}

@@ -1,0 +1,64 @@
+{
+  "presets": [
+    {
+      "id": "aurora",
+      "name": "Aurora Violet",
+      "hex": "#5f5bf6",
+      "rgb": "95, 91, 246",
+      "bg": "#090914",
+      "preview": "linear-gradient(135deg, #5f5bf6, #8b5cf6)"
+    },
+    {
+      "id": "emerald",
+      "name": "Emerald Calm",
+      "hex": "#10b981",
+      "rgb": "16, 185, 129",
+      "bg": "#06130d",
+      "preview": "linear-gradient(135deg, #10b981, #14b8a6)"
+    },
+    {
+      "id": "amber",
+      "name": "Amber Sunset",
+      "hex": "#f59e0b",
+      "rgb": "245, 158, 11",
+      "bg": "#140e06",
+      "preview": "linear-gradient(135deg, #f59e0b, #f97316)"
+    },
+    {
+      "id": "rose",
+      "name": "Rose Bloom",
+      "hex": "#f43f5e",
+      "rgb": "244, 63, 94",
+      "bg": "#14060a",
+      "preview": "linear-gradient(135deg, #f43f5e, #ec4899)"
+    },
+    {
+      "id": "cyan",
+      "name": "Cyber Cyan",
+      "hex": "#06b6d4",
+      "rgb": "6, 182, 212",
+      "bg": "#061114",
+      "preview": "linear-gradient(135deg, #06b6d4, #3b82f6)"
+    },
+    {
+      "id": "indigo",
+      "name": "Deep Indigo",
+      "hex": "#6366f1",
+      "rgb": "99, 102, 241",
+      "bg": "#090a16",
+      "preview": "linear-gradient(135deg, #4338ca, #6366f1)"
+    },
+    {
+      "id": "obsidian",
+      "name": "Obsidian Dark",
+      "hex": "#64748b",
+      "rgb": "100, 116, 139",
+      "bg": "#0a0a0c",
+      "preview": "linear-gradient(135deg, #334155, #64748b)"
+    }
+  ],
+  "defaultTheme": "dark",
+  "defaultLiquid": false,
+  "defaultAccent": "#5f5bf6",
+  "defaultPresetId": "aurora"
+}

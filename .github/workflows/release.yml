@@ -1,0 +1,94 @@
+name: Build & Release FocusPulse (Windows EXE + Android APK)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust Stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install NPM Dependencies
+        run: npm ci
+
+      - name: Build Tauri Windows NSIS Installer (.exe)
+        run: npm run tauri:exe
+
+      - name: Upload FocusPulse Windows Installer Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusPulse-Windows-Installer
+          path: src-tauri/target/release/bundle/nsis/*.exe
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Rust & Android Targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
+
+      - name: Install NPM Dependencies
+        run: npm ci
+
+      - name: Build Release APK via Tauri Android
+        run: npm run tauri:apk
+
+      - name: Sign Release APK
+        if: ${{ secrets.FOCUSPULSE_KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_B64: ${{ secrets.FOCUSPULSE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.FOCUSPULSE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.FOCUSPULSE_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.FOCUSPULSE_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > release.keystore
+          UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*unsigned*.apk" | head -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name "zipalign" | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          "$ZIPALIGN" -f -p 4 "$UNSIGNED_APK" aligned.apk
+          "$APKSIGNER" sign --ks release.keystore --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASS --key-pass env:KEY_PASS --out FocusPulse_release.apk aligned.apk
+          rm -f release.keystore aligned.apk
+
+      - name: Upload FocusPulse Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FocusPulse-Android-APK
+          path: |
+            FocusPulse_release.apk
+            src-tauri/gen/android/app/build/outputs/apk/**/*.apk

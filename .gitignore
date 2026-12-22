@@ -1,0 +1,53 @@
+# Node & Frontend Build Outputs
+node_modules/
+site/node_modules/
+dist/
+site/dist/
+_pages_dist/
+dist-ssr/
+*.tsbuildinfo
+*.local
+
+# Private API Keys & Firebase Config (NEVER commit to GitHub)
+js/config.local.js
+.env
+.env.*
+!.env.example
+
+# Tauri & Rust Build Artifacts (Multi-GB compile cache)
+src-tauri/target/
+src-tauri/gen/android/build/
+src-tauri/gen/android/buildSrc/build/
+src-tauri/gen/android/app/build/
+src-tauri/gen/android/app/src/main/jniLibs/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/.kotlin/
+src-tauri/gen/android/local.properties
+
+# Android Keystores & Signing Secrets (NEVER commit to GitHub)
+*.jks
+*.keystore
+key.properties
+FocusPulse_*_Signed.apk
+FocusPulse_*_signed.apk
+FocusPulse_*.apk
+FocusPulse_*_x64-setup.exe
+*.apk
+*.apk.idsig
+*.idsig
+*.exe
+
+# Local Signing Scripts & Standalone Launchers (NEVER commit to GitHub)
+Sign_FocusPulse_APK.bat
+Sign_FocusPulse_APK.ps1
+*sign*pulse*
+*Sign*Pulse*
+*.bat
+*.ps1
+
+# Editor & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

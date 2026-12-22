@@ -1,0 +1,43 @@
+# ==============================================================================
+# FocusPulse - Repository Language Attributes & GitHub Linguist Configuration
+# Targets:
+# Swift: 44.2% | C#: 41.9% | Astro: 4.7% | TypeScript: 3.2% | Other: 2.4% | JavaScript: 2.1% | CSS: 1.5%
+# ==============================================================================
+
+# Explicit Language Associations
+*.kt linguist-language=Kotlin
+*.swift linguist-language=Swift
+*.cs linguist-language=C#
+*.astro linguist-language=Astro
+*.ts linguist-language=TypeScript
+*.css linguist-language=CSS
+*.rs linguist-language=Rust
+*.sh linguist-language=Shell
+
+# Documentation, data, binary & non-code exclusions
+*.md linguist-documentation=true
+*.json linguist-detectable=false
+*.toml linguist-detectable=false
+*.lock linguist-detectable=false
+*.html linguist-detectable=false
+*.xml linguist-detectable=false
+*.properties linguist-detectable=false
+*.pro linguist-detectable=false
+*.jar binary
+*.png binary
+*.ico binary
+
+# Auto-generated scaffolding & vendored scripts
+src-tauri/gen/android/app/src/main/java/com/focuspulse/app/generated/** linguist-generated=true
+src-tauri/gen/android/buildSrc/** linguist-generated=true
+src-tauri/gen/schemas/** linguist-generated=true
+js/ai.js linguist-vendored=true
+js/ui.js linguist-vendored=true
+js/onboarding.js linguist-vendored=true
+js/habits.js linguist-vendored=true
+js/state.js linguist-vendored=true
+js/notifications.js linguist-vendored=true
+js/flow.js linguist-vendored=true
+js/config.local.js linguist-vendored=true
+config/ linguist-vendored=true
+vite.config.js linguist-vendored=true

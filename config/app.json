@@ -1,0 +1,27 @@
+{
+  "name": "FocusPulse",
+  "version": "1.1.0",
+  "buildNumber": 110,
+  "description": "Study, Tasks, Habits & Hydration Application by Foc-It",
+  "author": "azmee7 (Azmi) — Foc-It",
+  "githubUrl": "https://github.com/foc-it/FocusPulse",
+  "defaultSection": "home",
+  "defaultUserType": "guest",
+  "features": {
+    "pomodoroEnabled": false,
+    "studyPlanEnabled": false,
+    "inAppPopupsEnabled": true,
+    "soundEffectsEnabled": true,
+    "cloudSyncSupported": true,
+    "offlineFirst": true
+  },
+  "navigation": [
+    { "id": "home", "label": "Home & Focus", "icon": "fa-solid fa-house" },
+    { "id": "tasks", "label": "Tasks Feed", "icon": "fa-solid fa-list-check", "hasBadge": true },
+    { "id": "habits", "label": "Habit Flow", "icon": "fa-solid fa-calendar-check" },
+    { "id": "plans", "label": "Plans & Hydration", "icon": "fa-solid fa-glass-water" },
+    { "id": "ai", "label": "Zenith AI Coach", "icon": "fa-solid fa-brain", "hasBadge": true },
+    { "id": "account", "label": "Account & Stats", "icon": "fa-solid fa-chart-pie" },
+    { "id": "settings", "label": "Settings", "icon": "fa-solid fa-gear" }
+  ]
+}

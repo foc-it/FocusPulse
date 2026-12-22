@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Primary user workspace document keyed by Firebase Auth UID
+    match /users/{userId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null &&
+        request.auth.uid == userId &&
+        (!('authUid' in request.resource.data) || request.resource.data.authUid == request.auth.uid);
+    }
+
+    // Normalized lowercase email index document for cross-provider / multi-device recovery
+    match /users_by_email/{emailKey} {
+      allow read: if request.auth != null && (
+        (request.auth.token.email != null &&
+          request.auth.token.email.lower() == emailKey) ||
+        (resource != null && resource.data.uid == request.auth.uid)
+      );
+      allow create, update: if request.auth != null &&
+        request.auth.token.email != null &&
+        request.auth.token.email.lower() == emailKey &&
+        request.resource.data.uid == request.auth.uid;
+      allow delete: if request.auth != null && (
+        (request.auth.token.email != null &&
+          request.auth.token.email.lower() == emailKey) ||
+        (resource != null && resource.data.uid == request.auth.uid)
+      );
+    }
+
+    // Per-device checkpoints subcollection (future incremental subcollection scaling)
+    match /users/{userId}/devices/{deviceId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

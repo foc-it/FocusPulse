@@ -1,0 +1,37 @@
+{
+  "name": "focuspulse",
+  "version": "1.1.0",
+  "description": "FocusPulse — Study, Tasks, Habits & Hydration Application by Foc-It",
+  "main": "index.html",
+  "scripts": {
+    "dev": "vite --port 3000 --host localhost",
+    "build": "vite build",
+    "build:site": "npm --prefix site run build",
+    "build:pages": "node scripts/build-pages.mjs",
+    "tauri": "tauri",
+    "tauri:icon": "tauri icon assets/icon.png",
+    "tauri:exe": "tauri build --bundles nsis",
+    "tauri:apk": "tauri android build --apk",
+    "cap:add": "cap add android",
+    "cap:sync": "cap sync android",
+    "cap:copy": "cap copy android",
+    "cap:open": "cap open android",
+    "tauri:android:init": "tauri android init",
+    "apk:sign": "powershell -ExecutionPolicy Bypass -File ./Sign_FocusPulse_APK.ps1"
+  },
+  "author": "azmee7 (Azmi) — Foc-It (github.com/foc-it)",
+  "license": "Custom",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-opener": "^2.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2",
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@tauri-apps/cli": "^2.1.0",
+    "tailwindcss": "^3.4.19",
+    "vite": "^5.4.10"
+  }
+}

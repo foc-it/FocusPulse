@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FocusPulse — Real Liquid Glass (iOS 26 SVG Refraction &amp; Chromatic Dispersion)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+    color: #f8fafc;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #050712;
+  }
+
+  /* High-contrast vibrant dark cityscape + neon perspective grid canvas background */
+  #bg-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+  }
+
+  .stage {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 960px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* Real iOS 26 Liquid Glass Card */
+  .liquid-glass-card {
+    position: relative;
+    width: min(460px, 92vw);
+    padding: 28px 30px;
+    border-radius: 30px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+
+    /* Translucent optical frost tint */
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(124, 58, 237, 0.12) 100%);
+
+    /* Physical light refraction & chromatic aberration via SVG filter */
+    backdrop-filter: url(#liquid-glass-filter) saturate(195%) brightness(1.08);
+    -webkit-backdrop-filter: url(#liquid-glass-filter) saturate(195%) brightness(1.08);
+
+    /* Specular glass rim + physical thickness highlights */
+    border: 1px solid rgba(255, 255, 255, 0.38);
+    box-shadow:
+      0 28px 64px -12px rgba(0, 0, 0, 0.65),
+      inset 1.5px 1.5px 1.5px rgba(255, 255, 255, 0.72),
+      inset -1px -1.5px 2px rgba(255, 255, 255, 0.22),
+      inset 0 0 26px rgba(255, 255, 255, 0.08);
+    transform: translateZ(0);
+  }
+  .liquid-glass-card:active { cursor: grabbing; }
+
+  /* Graceful Fallback for non-Chromium browsers (Safari / Firefox) */
+  @supports not (backdrop-filter: url(#liquid-glass-filter)) {
+    .liquid-glass-card {
+      backdrop-filter: blur(16px) saturate(190%);
+      -webkit-backdrop-filter: blur(16px) saturate(190%);
+    }
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #c4b5fd;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  p.sub {
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(241, 245, 249, 0.88);
+    margin-bottom: 18px;
+  }
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .metric {
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .metric span { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(226, 232, 240, 0.7); font-weight: 700; }
+  .metric strong { font-size: 16px; font-weight: 900; margin-top: 3px; display: block; color: #ffffff; }
+  .hint {
+    margin-top: 16px;
+    font-size: 11.5px;
+    color: rgba(226, 232, 240, 0.78);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(255, 255, 255, 0.16);
+    padding-top: 12px;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 10px 16px;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:fixed;pointer-events:none;opacity:0" aria-hidden="true">
+  <defs>
+    <filter id="liquid-glass-filter" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage id="disp-img" result="dispMap" x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" href="" />
+      <feDisplacementMap id="disp-r" in="SourceGraphic" in2="dispMap" scale="34" xChannelSelector="R" yChannelSelector="G" result="rOut" />
+      <feColorMatrix in="rOut" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
+      <feDisplacementMap id="disp-g" in="SourceGraphic" in2="dispMap" scale="26" xChannelSelector="R" yChannelSelector="G" result="gOut" />
+      <feColorMatrix in="gOut" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green" />
+      <feDisplacementMap id="disp-b" in="SourceGraphic" in2="dispMap" scale="18" xChannelSelector="R" yChannelSelector="G" result="bOut" />
+      <feColorMatrix in="bOut" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
+      <feBlend in="red" in2="green" mode="screen" result="rg" />
+      <feBlend in="rg" in2="blue" mode="screen" result="final" />
+    </filter>
+  </defs>
+</svg>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="stage">
+  <div id="glass-card" class="liquid-glass-card">
+    <div class="eyebrow">iOS 26 Optical Glass Engine</div>
+    <h1>Real Liquid Glass</h1>
+    <p class="sub">
+      Drag this card across the neon cityscape &amp; perspective grid. The center remains razor-sharp
+      (<code style="color:#93c5fd">rgb(128,128,0)</code>), while the outer rounded bezel bends light and splits R/G/B channels with physical specular rim thickness.
+    </p>
+    <div class="metrics">
+      <div class="metric"><span>Center</span><strong>Sharp 1.0x</strong></div>
+      <div class="metric"><span>Bezel IOR</span><strong>1.52 Lens</strong></div>
+      <div class="metric"><span>Dispersion</span><strong>RGB Prism</strong></div>
+    </div>
+    <div class="hint">
+      <span>Drag anywhere to test live edge bending</span>
+      <span id="support-badge" style="color:#6ee7b7;font-weight:800;">SVG Backdrop Active</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <label for="scale-range">Refraction Strength:</label>
+    <input id="scale-range" type="range" min="10" max="50" value="30" />
+    <span id="scale-val">30</span>
+  </div>
+</div>
+
+<script>
+  // 1. Paint high-contrast neon grid + cityscape backdrop so refraction & RGB edge fringing pop
+  const bg = document.getElementById('bg-canvas');
+  const bCtx = bg.getContext('2d');
+  function drawScene() {
+    bg.width = window.innerWidth;
+    bg.height = window.innerHeight;
+    const W = bg.width, H = bg.height;
+    const sky = bCtx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#090218');
+    sky.addColorStop(0.52, '#1e1b4b');
+    sky.addColorStop(1, '#040611');
+    bCtx.fillStyle = sky;
+    bCtx.fillRect(0, 0, W, H);
+
+    // Neon sun orb
+    const sun = bCtx.createRadialGradient(W * 0.5, H * 0.42, 10, W * 0.5, H * 0.42, 220);
+    sun.addColorStop(0, '#fde047');
+    sun.addColorStop(0.35, '#ec4899');
+    sun.addColorStop(0.75, 'rgba(139, 92, 246, 0.25)');
+    sun.addColorStop(1, 'transparent');
+    bCtx.fillStyle = sun;
+    bCtx.fillRect(0, 0, W, H);
+
+    // Cyberpunk skyline blocks + lit windows
+    const horizon = H * 0.56;
+    for (let x = 0; x < W; x += 54) {
+      const bw = 46;
+      const bh = 70 + ((x * 37) % 180);
+      bCtx.fillStyle = '#0b1024';
+      bCtx.fillRect(x, horizon - bh, bw, bh);
+      for (let wy = horizon - bh + 12; wy < horizon - 10; wy += 16) {
+        for (let wx = x + 8; wx < x + bw - 10; wx += 12) {
+          if ((wx + wy) % 3 !== 0) {
+            bCtx.fillStyle = (wx + wy) % 5 === 0 ? '#38bdf8' : '#f472b6';
+            bCtx.fillRect(wx, wy, 5, 7);
+          }
+        }
+      }
+    }
+
+    // Perspective high-contrast neon grid below horizon
+    bCtx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    bCtx.lineWidth = 1.5;
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      const y = horizon + Math.pow(t, 1.8) * (H - horizon);
+      bCtx.beginPath(); bCtx.moveTo(0, y); bCtx.lineTo(W, y); bCtx.stroke();
+    }
+    for (let j = -14; j <= 14; j++) {
+      bCtx.beginPath();
+      bCtx.moveTo(W * 0.5 + j * 22, horizon);
+      bCtx.lineTo(W * 0.5 + j * 140, H);
+      bCtx.stroke();
+    }
+  }
+  drawScene();
+  window.addEventListener('resize', drawScene);
+
+  // 2. Dynamic Canvas SDF Rounded-Bezel Displacement Map (Neutral rgb(128,128,0) center)
+  function buildDisplacementMap() {
+    const card = document.getElementById('glass-card');
+    const rect = card.getBoundingClientRect();
+    const W = Math.max(240, Math.round(rect.width));
+    const H = Math.max(180, Math.round(rect.height));
+    const R = 30;
+    const bezel = 34;
+
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(W, H);
+    const d = img.data;
+    const halfW = W / 2 - R;
+    const halfH = H / 2 - R;
+
+    for (let y = 0; y < H; y++) {
+      const cy = y - H / 2 + 0.5;
+      const ay = Math.abs(cy) - halfH;
+      for (let x = 0; x < W; x++) {
+        const cx = x - W / 2 + 0.5;
+        const ax = Math.abs(cx) - halfW;
+        const qx = Math.max(ax, 0);
+        const qy = Math.max(ay, 0);
+        const outDist = Math.hypot(qx, qy);
+        const inDist = Math.min(Math.max(ax, ay), 0);
+        const sdf = outDist + inDist - R;
+
+        let rx = 128, gy = 128;
+        if (sdf > -bezel && sdf <= 2) {
+          const t = Math.max(0, Math.min(1, (sdf + bezel) / bezel));
+          const lens = t * t * (3 - 2 * t);
+          let nx = 0, ny = 0;
+          if (outDist > 0.001) {
+            nx = (qx / outDist) * Math.sign(cx);
+            ny = (qy / outDist) * Math.sign(cy);
+          } else if (ax >= ay) {
+            nx = Math.sign(cx);
+          } else {
+            ny = Math.sign(cy);
+          }
+          rx = Math.round(128 - nx * lens * 120);
+          gy = Math.round(128 - ny * lens * 120);
+        }
+        const i = (y * W + x) * 4;
+        d[i] = Math.max(0, Math.min(255, rx));
+        d[i + 1] = Math.max(0, Math.min(255, gy));
+        d[i + 2] = 0;
+        d[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    document.getElementById('disp-img').setAttribute('href', c.toDataURL('image/png'));
+  }
+  buildDisplacementMap();
+
+  // 3. Draggable Card + Chromatic Scale Tuner + Support Indicator
+  const card = document.getElementById('glass-card');
+  let dx = 0, dy = 0, sx = 0, sy = 0, dragging = false;
+  card.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    sx = e.clientX - dx;
+    sy = e.clientY - dy;
+    card.setPointerCapture(e.pointerId);
+  });
+  card.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    dx = e.clientX - sx;
+    dy = e.clientY - sy;
+    card.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+  });
+  card.addEventListener('pointerup', () => { dragging = false; });
+
+  const range = document.getElementById('scale-range');
+  const valEl = document.getElementById('scale-val');
+  range.addEventListener('input', () => {
+    const s = Number(range.value);
+    valEl.textContent = s;
+    document.getElementById('disp-r').setAttribute('scale', String(s + 5));
+    document.getElementById('disp-g').setAttribute('scale', String(s));
+    document.getElementById('disp-b').setAttribute('scale', String(Math.max(4, s - 6)));
+  });
+
+  if (!CSS.supports('backdrop-filter', 'url(#liquid-glass-filter)')) {
+    const sb = document.getElementById('support-badge');
+    sb.textContent = 'Blur Fallback Active';
+    sb.style.color = '#fbbf24';
+  }
+</script>
+</body>
+</html>
