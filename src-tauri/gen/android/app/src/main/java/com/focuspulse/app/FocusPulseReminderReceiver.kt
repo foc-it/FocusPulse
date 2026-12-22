@@ -38,20 +38,11 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
         private const val REQ_CUSTOM_BASE = 4100
 
         fun markNativePomodoroCompletedIfUnrecorded(context: Context, finishedEndMs: Long, mode: String): Boolean {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val prev = prefs.getLong(KEY_NATIVE_POMO_FINISHED_MS, 0L)
-            if (prev == finishedEndMs && finishedEndMs > 0L) return false
-            prefs.edit().putLong(KEY_NATIVE_POMO_FINISHED_MS, finishedEndMs).apply()
-            return true
+            return OfflineSyncDeltaStore.markNativePomodoroCompleted(context, finishedEndMs)
         }
 
         fun consumeNativeFinishedPomodoroMs(context: Context): Long {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val v = prefs.getLong(KEY_NATIVE_POMO_FINISHED_MS, 0L)
-            if (v > 0L) {
-                prefs.edit().putLong(KEY_NATIVE_POMO_FINISHED_MS, 0L).apply()
-            }
-            return v
+            return OfflineSyncDeltaStore.consumeNativeFinishedPomodoroMs(context)
         }
 
         fun schedulePomodoroAlarm(context: Context, targetEndTimeMs: Long, mode: String, modeLabel: String) {
@@ -89,105 +80,51 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
         }
 
         fun dateKeyForMs(ms: Long = System.currentTimeMillis()): String {
-            return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ms))
-        }
-
-        private fun readPendingDrinkEventsArray(prefs: android.content.SharedPreferences): JSONArray {
-            val raw = prefs.getString(KEY_PENDING_DRINK_EVENTS, null)
-            val arr = try {
-                if (raw.isNullOrBlank()) JSONArray() else JSONArray(raw)
-            } catch (_: Exception) {
-                JSONArray()
-            }
-            val legacyMl = prefs.getInt(KEY_PENDING_DRINK_ML, 0)
-            if (legacyMl > 0) {
-                val now = System.currentTimeMillis()
-                val dk = dateKeyForMs(now)
-                arr.put(JSONObject().apply {
-                    put("id", "native_drink_legacy_${dk}_$now")
-                    put("dateKey", dk)
-                    put("amountMl", legacyMl)
-                    put("createdAt", now)
-                })
-                prefs.edit()
-                    .putInt(KEY_PENDING_DRINK_ML, 0)
-                    .putString(KEY_PENDING_DRINK_EVENTS, arr.toString())
-                    .commit()
-            }
-            return arr
+            return OfflineSyncDeltaStore.dateKeyForMs(ms)
         }
 
         @Synchronized
         fun appendPendingDrinkEvent(context: Context, eventObj: JSONObject) {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val arr = readPendingDrinkEventsArray(prefs)
-            arr.put(eventObj)
-            prefs.edit().putString(KEY_PENDING_DRINK_EVENTS, arr.toString()).commit()
+            OfflineSyncDeltaStore.appendPendingDrinkEvent(context, eventObj)
         }
 
         @Synchronized
         fun removePendingDrinkEventById(context: Context, eventId: String) {
-            if (eventId.isBlank()) return
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val arr = readPendingDrinkEventsArray(prefs)
-            if (arr.length() == 0) return
-            val next = JSONArray()
-            var changed = false
-            for (i in 0 until arr.length()) {
-                val item = arr.optJSONObject(i) ?: continue
-                if (item.optString("id", "") == eventId) {
-                    changed = true
-                } else {
-                    next.put(item)
-                }
-            }
-            if (changed) {
-                prefs.edit().putString(KEY_PENDING_DRINK_EVENTS, next.toString()).commit()
-            }
+            OfflineSyncDeltaStore.removePendingDrinkEventById(context, eventId)
         }
 
         @Synchronized
         fun consumePendingDrinkEventsJson(context: Context): String {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val arr = readPendingDrinkEventsArray(prefs)
-            val out = arr.toString()
-            if (arr.length() > 0) {
-                prefs.edit()
-                    .putString(KEY_PENDING_DRINK_EVENTS, "[]")
-                    .putInt(KEY_PENDING_DRINK_ML, 0)
-                    .commit()
-            }
-            return out
+            return OfflineSyncDeltaStore.consumePendingDrinkEventsJson(context)
         }
 
         fun consumePendingDrinkMl(context: Context): Int {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val pending = prefs.getInt(KEY_PENDING_DRINK_ML, 0)
-            if (pending > 0) {
-                prefs.edit().putInt(KEY_PENDING_DRINK_ML, 0).commit()
-            }
-            return pending
+            return OfflineSyncDeltaStore.consumePendingDrinkMl(context)
         }
 
         fun savePayloadAndSchedule(context: Context, payloadJson: String) {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit().putString(KEY_PAYLOAD, payloadJson).apply()
-            scheduleAll(context)
+            OfflineSyncDeltaStore.savePayloadJson(context, payloadJson)
+            try {
+                AndroidWidgetDataSync.saveFromReminderPayload(context, JSONObject(payloadJson))
+            } catch (_: Exception) {}
+            scheduleAll(context, resetWaterTimer = false)
         }
 
-        fun scheduleAll(context: Context) {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val raw = prefs.getString(KEY_PAYLOAD, null) ?: return
+        fun scheduleAll(context: Context, resetWaterTimer: Boolean = false) {
+            val raw = OfflineSyncDeltaStore.loadPayloadJson(context) ?: return
             val json = try { JSONObject(raw) } catch (_: Exception) { return }
             val enabled = json.optBoolean("enabled", true)
 
             cancelAlarm(context, REQ_TASKS_8AM, ACTION_DAILY_TASKS_8AM)
             cancelAlarm(context, REQ_HABITS_7PM, ACTION_DAILY_HABITS_7PM)
-            cancelAlarm(context, REQ_WATER, ACTION_WATER_REMINDER)
-            for (i in 0 until 12) {
-                cancelAlarm(context, REQ_CUSTOM_BASE + i, ACTION_CUSTOM_REMINDER)
+            if (!enabled) {
+                cancelAlarm(context, REQ_WATER, ACTION_WATER_REMINDER)
+                OfflineSyncDeltaStore.setNextWaterScheduledMs(context, 0L)
+                for (i in 0 until 12) {
+                    cancelAlarm(context, REQ_CUSTOM_BASE + i, ACTION_CUSTOM_REMINDER)
+                }
+                return
             }
-            if (!enabled) return
 
             // 1. 8:00 AM daily due tasks alarm
             if (json.optBoolean("tasksEnabled", true)) {
@@ -201,11 +138,28 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
                 scheduleAt(context, REQ_HABITS_7PM, ACTION_DAILY_HABITS_7PM, cal19.timeInMillis)
             }
 
-            // 3. Hydration drink interval alarm
+            // 3. Hydration drink interval alarm (preserve active future schedule unless interval reset explicitly requested)
             if (json.optBoolean("waterEnabled", true)) {
-                val intervalMin = json.optInt("waterIntervalMin", 90).coerceAtLeast(15)
-                val triggerAt = System.currentTimeMillis() + intervalMin * 60_000L
-                scheduleAt(context, REQ_WATER, ACTION_WATER_REMINDER, triggerAt)
+                val now = System.currentTimeMillis()
+                val intervalMs = json.optInt("waterIntervalMin", 90).coerceAtLeast(15) * 60_000L
+                val existingNextMs = OfflineSyncDeltaStore.getNextWaterScheduledMs(context)
+                val targetMs = if (!resetWaterTimer && existingNextMs > now + 10_000L && existingNextMs <= now + intervalMs + 120_000L) {
+                    existingNextMs
+                } else {
+                    now + intervalMs
+                }
+                if (resetWaterTimer || existingNextMs != targetMs) {
+                    cancelAlarm(context, REQ_WATER, ACTION_WATER_REMINDER)
+                    scheduleAt(context, REQ_WATER, ACTION_WATER_REMINDER, targetMs)
+                    OfflineSyncDeltaStore.setNextWaterScheduledMs(context, targetMs)
+                }
+            } else {
+                cancelAlarm(context, REQ_WATER, ACTION_WATER_REMINDER)
+                OfflineSyncDeltaStore.setNextWaterScheduledMs(context, 0L)
+            }
+
+            for (i in 0 until 12) {
+                cancelAlarm(context, REQ_CUSTOM_BASE + i, ACTION_CUSTOM_REMINDER)
             }
 
             // 4. Custom offline AI reminders
@@ -368,14 +322,14 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
                 put("createdAt", nowMs)
             }
             appendPendingDrinkEvent(context, eventObj)
-            scheduleAll(context)
+            scheduleAll(context, resetWaterTimer = true)
             helper.showTransientHydrationConfirmNotification(glassMl, newIntakeMl, goalMl)
             MainActivity.notifyHydrationDrinkInForegroundIfAlive(eventObj.toString())
             return
         }
 
         if (action == Intent.ACTION_BOOT_COMPLETED) {
-            scheduleAll(context)
+            scheduleAll(context, resetWaterTimer = true)
             return
         }
 
@@ -384,10 +338,13 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
         val json = try { JSONObject(raw) } catch (_: Exception) { return }
         if (!json.optBoolean("enabled", true)) return
 
+        val nowMs = System.currentTimeMillis()
+        val todayKey = dateKeyForMs(nowMs)
+
         when (action) {
             ACTION_DAILY_TASKS_8AM -> {
                 val dueCnt = json.optInt("dueTodayCount", 0)
-                if (dueCnt > 0 && json.optBoolean("tasksEnabled", true)) {
+                if (dueCnt > 0 && json.optBoolean("tasksEnabled", true) && OfflineSyncDeltaStore.markTasks8AmAlertShownToday(context, todayKey)) {
                     val firstTitle = json.optString("firstDueTaskTitle", "Scheduled task")
                     helper.showNotification(
                         "tasks",
@@ -395,11 +352,11 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
                         "Morning reminder: \"$firstTitle\"${if (dueCnt > 1) " and ${dueCnt - 1} more due today." else " is due today."}"
                     )
                 }
-                scheduleAll(context)
+                scheduleAll(context, resetWaterTimer = false)
             }
             ACTION_DAILY_HABITS_7PM -> {
                 val unmarked = json.optInt("unmarkedHabitsCount", 0)
-                if (unmarked > 0 && json.optBoolean("habitsEnabled", true)) {
+                if (unmarked > 0 && json.optBoolean("habitsEnabled", true) && OfflineSyncDeltaStore.markHabits7PmAlertShownToday(context, todayKey)) {
                     val firstHabit = json.optString("firstUnmarkedHabitName", "Daily habit")
                     helper.showNotification(
                         "habits",
@@ -407,12 +364,12 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
                         "Complete \"$firstHabit\"${if (unmarked > 1) " and ${unmarked - 1} more" else ""} to protect your habit streak."
                     )
                 }
-                scheduleAll(context)
+                scheduleAll(context, resetWaterTimer = false)
             }
             ACTION_WATER_REMINDER -> {
-                val todayKey = dateKeyForMs(System.currentTimeMillis())
                 val payloadDateKey = json.optString("waterDateKey", "")
                 val goalMl = json.optInt("dailyWaterGoalMl", 2500).coerceAtLeast(250)
+                val intervalMin = json.optInt("waterIntervalMin", 90).coerceAtLeast(15)
                 val remMl = if (payloadDateKey.isNotBlank() && payloadDateKey != todayKey) {
                     json.put("waterDateKey", todayKey)
                     json.put("waterIntakeMl", 0)
@@ -423,7 +380,8 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
                     json.optInt("waterRemainingMl", 0)
                 }
                 val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-                if (remMl > 0 && json.optBoolean("waterEnabled", true) && hour in 7..22) {
+                if (remMl > 0 && json.optBoolean("waterEnabled", true) && hour in 7..22 && OfflineSyncDeltaStore.canFireWaterReminder(context, intervalMin, nowMs)) {
+                    OfflineSyncDeltaStore.recordWaterReminderFired(context, nowMs)
                     val glassMl = json.optInt("glassSizeMl", 250)
                     helper.showNotification(
                         "hydration",
@@ -431,7 +389,7 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
                         "Time for a ${glassMl}ml glass of water! ($remMl ml left today)"
                     )
                 }
-                scheduleAll(context)
+                scheduleAll(context, resetWaterTimer = true)
             }
             ACTION_CUSTOM_REMINDER -> {
                 val title = intent.getStringExtra("remTitle") ?: "FocusPulse Reminder"

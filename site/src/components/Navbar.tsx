@@ -130,13 +130,6 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <a
-            href="./Dashboard/"
-            className="hidden sm:inline-flex items-center rounded-full border border-indigo-500/35 bg-indigo-500/12 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-500/20 dark:text-indigo-200"
-          >
-            Web App
-          </a>
-
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
 
           <a

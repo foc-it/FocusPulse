@@ -668,6 +668,14 @@ function restoreAccountCloudState(localState, cloudState, isSameAccount = false)
     if (typeof cloudState.userPrefsUpdatedAt === 'number') {
         restored.userPrefsUpdatedAt = cloudState.userPrefsUpdatedAt;
     }
+    if (cloudState.solidTheme === 'profile' || cloudState._explicitProfileThemeChosen) {
+        restored._explicitProfileThemeChosen = true;
+    }
+    if (isSameAccount) {
+        if (localState.lastUnmarkedHabit7PmDate) restored.lastUnmarkedHabit7PmDate = localState.lastUnmarkedHabit7PmDate;
+        if (localState.lastDueTaskMorningAlertDate) restored.lastDueTaskMorningAlertDate = localState.lastDueTaskMorningAlertDate;
+        restored.lastWaterReminderAt = Math.max(Number(localState.lastWaterReminderAt || 0), Number(cloudState.lastWaterReminderAt || 0)) || Date.now();
+    }
 
     if (window.FocusPulseSyncEngine) {
         const deviceId = window.FocusPulseSyncEngine.getOrCreateDeviceId();
@@ -1126,7 +1134,7 @@ async function applyAuthenticatedUserSession(userObj, intentMeta = null) {
     if (authSection) authSection.classList.add('hidden');
     if (profileSection) profileSection.classList.remove('hidden');
 
-    if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true);
+    if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true, true);
     if (typeof applyThemeVariables === 'function') applyThemeVariables();
 
     const canImmediatePush = !cloudFetchFailed && (!cloudDoc || Boolean(wasGuestWithData) || Boolean(shouldRunTransactionalReconcile));
@@ -1211,8 +1219,8 @@ if (auth) {
             if (window.appState?.userType === 'authenticated' && curEmail && curEmail === userEmail) {
                 // Already hydrated on boot for this account: now Firebase Auth token is ready, attach live sync & pull latest edits
                 setupRealtimeCloudListener(user.uid, user.email);
-                if (typeof window.performSilentSync === 'function') {
-                    window.performSilentSync().catch(() => {});
+                if (typeof window.triggerBootCloudSync === 'function') {
+                    window.triggerBootCloudSync('auth_ready');
                 }
                 return;
             }
@@ -1360,6 +1368,10 @@ window.firebaseLoginGoogle = async () => {
 window.firebaseLoginEmail = async (emailArg, passArg, fromOnboarding = false) => {
     const email = (emailArg !== undefined ? emailArg : (document.getElementById('ob-signin-email')?.value || document.getElementById('auth-email-input')?.value || '')).trim();
     const pass = passArg !== undefined ? passArg : (document.getElementById('ob-signin-password')?.value || document.getElementById('auth-password-input')?.value || '');
+    if (!name) {
+        showError("Please enter your name.");
+        return false;
+    }
     if (!email || !pass) {
         showError("Please enter both your email address and password.");
         return false;
@@ -1561,7 +1573,7 @@ window.firebaseLoginEmail = async (emailArg, passArg, fromOnboarding = false) =>
     localStorage.setItem('focuspulse_custom_user', JSON.stringify(window.appState.user));
 
     // Apply restored user theme, glass, greeting & UI without overwriting cloud timestamp
-    if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true);
+    if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true, true);
     if (typeof applyThemeVariables === 'function') applyThemeVariables();
 
     window.appState.lastLoginMethod = 'email';
@@ -1602,6 +1614,10 @@ window.firebaseSignupEmail = async (nameArg, emailArg, passArg, fromOnboarding =
     const email = (emailArg !== undefined ? emailArg : (document.getElementById('auth-email-input')?.value || '')).trim();
     const pass = passArg !== undefined ? passArg : (document.getElementById('auth-password-input')?.value || '');
 
+    if (!name) {
+        showError("Please enter your name.");
+        return false;
+    }
     if (!email || !pass) {
         showError("Please enter your email address and a password.");
         return false;
@@ -2205,7 +2221,7 @@ function applyRemoteWorkspaceState(remoteState, remoteUpdatedAt, remoteMetaDoc =
     if (typeof window.snapshotLastAccountSummary === 'function') {
         window.snapshotLastAccountSummary(window.appState, window.appState.lastLoginMethod || 'email');
     }
-    if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true);
+    if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true, true);
     if (typeof applyThemeVariables === 'function') applyThemeVariables();
     if (typeof updateReturningUserHomeGreeting === 'function') updateReturningUserHomeGreeting();
     if (typeof updateOnboardingAccountStatusUI === 'function') updateOnboardingAccountStatusUI();
@@ -2319,13 +2335,13 @@ function emitSyncUploadedChime() {
 }
 window.emitSyncUploadedChime = emitSyncUploadedChime;
 
-async function ensureFirebaseAuthReadyForSync(email) {
+async function ensureFirebaseAuthReadyForSync(email, waitMs = 1800) {
     if (!auth) return null;
     try {
         if (typeof auth.authStateReady === 'function') {
             await Promise.race([
                 auth.authStateReady(),
-                new Promise(r => setTimeout(r, 1800))
+                new Promise(r => setTimeout(r, waitMs))
             ]);
         }
     } catch (_) {}
@@ -2355,7 +2371,8 @@ async function performSilentSync(forcePushLocal = false, opts = {}) {
     if (!eng || !db) return false;
 
     const emailHint = (window.currentFirebaseUser && window.currentFirebaseUser.email) || window.appState.authEmail || '';
-    const activeAuthUser = await ensureFirebaseAuthReadyForSync(emailHint);
+    const authWaitMs = (opts.reason === 'boot' || opts.forcePull || opts.manual) ? 4500 : 1800;
+    const activeAuthUser = await ensureFirebaseAuthReadyForSync(emailHint, authWaitMs);
     const authUidNow = activeAuthUser?.uid || '';
     const authEmailNow = (activeAuthUser?.email || '').trim().toLowerCase();
 
@@ -2605,8 +2622,15 @@ async function performSilentSync(forcePushLocal = false, opts = {}) {
         }
 
         const localRevBefore = Number(window.appState?.syncMeta?.serverRev || 0);
-        const cloudAdvancedForLocal = (txResult.nextServerRev > localRevBefore) || Boolean(selectedRemoteDoc && selectedRemoteRev > localRevBefore);
+        const localUpdatedBefore = Number(window.appState?.updatedAt || 0);
+        const remoteUpdatedAt = Number(stateToApply?.updatedAt || getCloudDocTimestamp(selectedRemoteDoc) || 0);
+        const isBootOrForcePull = Boolean(opts.reason === 'boot' || opts.forcePull);
+        const cloudAdvancedForLocal = (txResult.nextServerRev > localRevBefore)
+            || Boolean(selectedRemoteDoc && selectedRemoteRev > localRevBefore)
+            || Boolean(selectedRemoteDoc && remoteUpdatedAt > localUpdatedBefore + 150)
+            || Boolean(isBootOrForcePull && selectedRemoteDoc && !txResult.mutatedCloud && !window._fpBootRemoteAppliedOnce);
         if (stateToApply && (cloudAdvancedForLocal || pendingOps.length > 0 || opts.manual)) {
+            if (isBootOrForcePull && selectedRemoteDoc) window._fpBootRemoteAppliedOnce = true;
             applyRemoteWorkspaceState(stateToApply, stateToApply.updatedAt, { serverRev: txResult.nextServerRev });
         } else if (window.appState) {
             window.appState.syncMeta = {
@@ -2719,12 +2743,34 @@ window.addEventListener('offline', () => {
     }
 });
 
-// 3. Attach snapshot listener on boot if already authenticated
+// 3. Coordinated Startup & Resume Sync: always pulls latest cloud snapshot on every app load / page show
+let _fpBootSyncInFlight = null;
+window.triggerBootCloudSync = function(triggerSource = 'boot') {
+    if (!window.appState || window.appState.userType !== 'authenticated') return Promise.resolve(false);
+    if (_fpBootSyncInFlight) return _fpBootSyncInFlight;
+    _fpBootSyncInFlight = performSilentSync(false, {
+        reason: 'boot',
+        forcePull: true,
+        showLoadedChime: true,
+        triggerSource
+    }).catch(() => false).finally(() => {
+        setTimeout(() => { _fpBootSyncInFlight = null; }, 1200);
+    });
+    return _fpBootSyncInFlight;
+};
+
+window.addEventListener('pageshow', (e) => {
+    if (e && e.persisted && window.appState && window.appState.userType === 'authenticated') {
+        window._fpBootRemoteAppliedOnce = false;
+        window.triggerBootCloudSync('pageshow');
+    }
+});
+
 try {
     const savedUid = localStorage.getItem('focuspulse_auth_uid') || window.appState?.authUid;
     const savedEmail = localStorage.getItem('focuspulse_auth_email') || window.appState?.authEmail;
     if (savedUid || savedEmail) {
         setupRealtimeCloudListener(savedUid, savedEmail);
-        setTimeout(() => { performSilentSync(false, { reason: 'boot', showLoadedChime: true }).catch(() => {}); }, 1200);
+        setTimeout(() => { window.triggerBootCloudSync('boot_timer'); }, 450);
     }
 } catch(e) {}

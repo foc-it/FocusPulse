@@ -28,6 +28,9 @@ object WebViewPerformanceOptimizer {
         ws.builtInZoomControls = false
         ws.displayZoomControls = false
         ws.textZoom = 100
+        ws.allowFileAccess = false
+        ws.allowContentAccess = false
+        ws.mediaPlaybackRequiresUserGesture = false
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             // Keep adjacent scroll tiles pre-rasterized in normal mode to reduce frame drops;
@@ -56,6 +59,19 @@ object WebViewPerformanceOptimizer {
                 WebView.RENDERER_PRIORITY_IMPORTANT,
                 false
             )
+        }
+    }
+
+    fun trimWebViewMemory(webView: WebView?, level: Int) {
+        if (webView == null) return
+        try {
+            if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_MODERATE) {
+                webView.clearCache(false)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+                webView.settings.offscreenPreRaster = false
+            }
+        } catch (_: Exception) {
         }
     }
 

@@ -22,6 +22,16 @@ class FocusPulseAndroidBridge(
     }
 
     @JavascriptInterface
+    fun getWindowInsetsJson(): String {
+        return EdgeToEdgeFadeController.getCurrentInsetsJson()
+    }
+
+    @JavascriptInterface
+    fun getNativeSummarySnapshotJson(): String {
+        return AndroidWidgetDataSync.getSnapshotJson(activity.applicationContext)
+    }
+
+    @JavascriptInterface
     fun getAppVersion(): String {
         return try {
             val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)

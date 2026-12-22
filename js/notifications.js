@@ -573,7 +573,11 @@ async function requestBrowserNotificationPermission(fromOnboarding = false) {
     if (!window.appState) return 'unsupported';
     window.appState.notificationsEnabled = true;
     window.appState.notificationPreference = 'enabled';
+    if (typeof window.fpRecordNotificationPrefsMutation === 'function') {
+        window.fpRecordNotificationPrefsMutation();
+    }
     saveState();
+    if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
 
     // 1. Android Native Offline Notification Bridge (Pure Android OS Notifications, Zero Chrome Dependency)
     if (window.AndroidBridge && typeof window.AndroidBridge.isAndroidNative === 'function') {
@@ -634,10 +638,13 @@ async function requestBrowserNotificationPermission(fromOnboarding = false) {
         if (permission === "granted") {
             window.appState.notificationsEnabled = true;
             window.appState.notificationPreference = 'enabled';
+            if (typeof window.fpRecordNotificationPrefsMutation === 'function') window.fpRecordNotificationPrefsMutation();
             saveState();
+            if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
             showNotification("Notifications Enabled 🔔", "System notifications are active! You will receive timely reminders.", "success", true);
         } else if (permission === "denied") {
             window.appState.notificationPreference = 'denied';
+            if (typeof window.fpRecordNotificationPrefsMutation === 'function') window.fpRecordNotificationPrefsMutation();
             saveState();
             showNotification("Notifications Denied", "System notification permission was denied. You can enable it in device Settings.", "warning", false);
         } else {
@@ -661,6 +668,50 @@ function sendTestNotification() {
     );
 }
 
+const FP_LOCAL_ALERT_DEDUP_KEY = 'focuspulse_local_alert_dedup_v1';
+function fpReadLocalAlertDedup() {
+    try {
+        const raw = localStorage.getItem(FP_LOCAL_ALERT_DEDUP_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+}
+function fpWriteLocalAlertDedup(patch) {
+    try {
+        const cur = fpReadLocalAlertDedup();
+        const next = { ...cur, ...(patch || {}) };
+        localStorage.setItem(FP_LOCAL_ALERT_DEDUP_KEY, JSON.stringify(next));
+        return next;
+    } catch (_) {
+        return {};
+    }
+}
+function fpRecordNotificationPrefsMutation() {
+    try {
+        if (typeof window.fpRecordMutation === 'function' && window.appState) {
+            window.fpRecordMutation('prefs_update', 'notifications', null, {
+                notificationsEnabled: window.appState.notificationsEnabled !== false,
+                notificationPreference: window.appState.notificationPreference || (window.appState.notificationsEnabled !== false ? 'enabled' : 'muted'),
+                waterRemindersEnabled: window.appState.waterRemindersEnabled !== false,
+                soundEnabled: window.appState.soundEnabled !== false,
+                inAppPopupsEnabled: window.appState.inAppPopupsEnabled !== false,
+                notificationChannels: {
+                    pomodoro: true,
+                    tasks: true,
+                    habits: true,
+                    hydration: true,
+                    ...(window.appState.notificationChannels || {})
+                }
+            });
+        }
+    } catch (_) {}
+}
+window.fpRecordNotificationPrefsMutation = fpRecordNotificationPrefsMutation;
+
+let _fpLastScheduledNotifRunMs = 0;
+
 // Comprehensive background & catch-up reminder checks for Water, Tasks, Habits, and Streaks (FP-14)
 function runScheduledNotificationChecks() {
     if (!window.appState) return;
@@ -673,11 +724,15 @@ function runScheduledNotificationChecks() {
     }
 
     if (window.appState.notificationsEnabled === false) return;
-    const channels = window.appState.notificationChannels || { pomodoro: true, tasks: true, habits: true, hydration: true };
     const now = Date.now();
+    if ((now - _fpLastScheduledNotifRunMs) < 2000) return;
+    _fpLastScheduledNotifRunMs = now;
+
+    const channels = window.appState.notificationChannels || { pomodoro: true, tasks: true, habits: true, hydration: true };
     const nowDate = new Date();
     const currentHour = nowDate.getHours();
     const todayKey = typeof formatDateKey === 'function' ? formatDateKey(nowDate) : nowDate.toISOString().slice(0, 10);
+    const localDedup = fpReadLocalAlertDedup();
 
     // 0. Fire any due custom offline reminders
     if (Array.isArray(window.appState.customReminders) && window.appState.customReminders.length > 0) {
@@ -699,13 +754,17 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 1. Water / Hydration Reminder
+    // 1. Water / Hydration Reminder (strict single trigger per interval across syncs)
     if (window.appState.waterRemindersEnabled !== false && channels.hydration !== false) {
-        const intervalMin = Number(window.appState.waterReminderIntervalMin) || 90;
-        const lastWater = Number(window.appState.lastWaterReminderAt) || now;
-        if (now - lastWater >= intervalMin * 60 * 1000) {
+        const intervalMin = Math.max(15, Number(window.appState.waterReminderIntervalMin) || 90);
+        const lastWater = Math.max(Number(window.appState.lastWaterReminderAt || 0), Number(localDedup.lastWaterReminderAt || 0));
+        if (!lastWater) {
             window.appState.lastWaterReminderAt = now;
-            saveState();
+            fpWriteLocalAlertDedup({ lastWaterReminderAt: now });
+        } else if (now - lastWater >= intervalMin * 60 * 1000) {
+            window.appState.lastWaterReminderAt = now;
+            fpWriteLocalAlertDedup({ lastWaterReminderAt: now });
+            saveState(false, true);
             if ((window.appState.waterIntakeMl || 0) < (window.appState.dailyWaterGoalMl || 2500)) {
                 showNotification(
                     "Hydration Reminder 💧",
@@ -717,13 +776,15 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 2. Daily 8:00 AM Due Tasks Alert (plus catch-up if opened later after 8 AM)
+    // 2. Daily 8:00 AM Due Tasks Alert (strictly once per day per device)
     if (channels.tasks !== false && currentHour >= 8) {
+        const alreadySentTasksToday = (window.appState.lastDueTaskMorningAlertDate === todayKey) || (localDedup.lastDueTaskMorningAlertDate === todayKey);
         const dueTodayTasks = (window.appState.tasks || []).filter(t => !t.completed && t.dueDate && t.dueDate <= todayKey);
-        if (dueTodayTasks.length > 0 && window.appState.lastDueTaskMorningAlertDate !== todayKey) {
+        if (dueTodayTasks.length > 0 && !alreadySentTasksToday) {
             window.appState.lastDueTaskMorningAlertDate = todayKey;
             window.appState.lastTaskReminderAt = now;
-            saveState();
+            fpWriteLocalAlertDedup({ lastDueTaskMorningAlertDate: todayKey });
+            saveState(false, true);
             showNotification(
                 `Today's Due Tasks 📋 (${dueTodayTasks.length})`,
                 `Morning check-in: "${dueTodayTasks[0].title}"${dueTodayTasks.length > 1 ? ` and ${dueTodayTasks.length - 1} more due today.` : ' is due today.'}`,
@@ -733,13 +794,15 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 3. Daily 7:00 PM (19:00) Unmarked Habits Alert
+    // 3. Daily 7:00 PM (19:00) Unmarked Habits Alert (strictly once per day per device)
     if (channels.habits !== false && currentHour >= 19) {
+        const alreadySentHabitsToday = (window.appState.lastUnmarkedHabit7PmDate === todayKey) || (localDedup.lastUnmarkedHabit7PmDate === todayKey);
         const uncheckedHabits = (window.appState.habits || []).filter(h => !(h.logs && h.logs[todayKey]));
-        if (uncheckedHabits.length > 0 && window.appState.lastUnmarkedHabit7PmDate !== todayKey) {
+        if (uncheckedHabits.length > 0 && !alreadySentHabitsToday) {
             window.appState.lastUnmarkedHabit7PmDate = todayKey;
             window.appState.lastHabitReminderAt = now;
-            saveState();
+            fpWriteLocalAlertDedup({ lastUnmarkedHabit7PmDate: todayKey });
+            saveState(false, true);
             showNotification(
                 `7:00 PM Habit Check-In 🔥 (${uncheckedHabits.length} Unmarked)`,
                 `Don't leave today unfinished — complete "${uncheckedHabits[0].name}"${uncheckedHabits.length > 1 ? ` and ${uncheckedHabits.length - 1} more` : ''}.`,
@@ -818,6 +881,7 @@ function applyLoggedDrinkMl(addedMl, fromBackground = false, opts = {}) {
     const immediateSync = Boolean(opts && opts.immediateSync);
 
     window.appState.lastWaterReminderAt = Math.max(Number(window.appState.lastWaterReminderAt || 0), createdAtMs);
+    fpWriteLocalAlertDedup({ lastWaterReminderAt: window.appState.lastWaterReminderAt });
 
     let totalToday = Number(window.appState.waterIntakeMl || 0);
     if (typeof window.recordHydrationIntakeEntry === 'function') {
@@ -984,6 +1048,7 @@ function renderNotificationCenter() {
 function toggleSoundEffects(checkbox) {
     initAudioContext();
     window.appState.soundEnabled = Boolean(checkbox.checked);
+    fpRecordNotificationPrefsMutation();
     saveState();
     if (typeof updateNotificationSettingsUI === 'function') updateNotificationSettingsUI();
     if (window.soundEngine && typeof window.soundEngine.updateSoundToggleUI === 'function') {
@@ -996,6 +1061,7 @@ function toggleSoundEffects(checkbox) {
 
 function toggleInAppPopups(checkbox) {
     window.appState.inAppPopupsEnabled = Boolean(checkbox.checked);
+    fpRecordNotificationPrefsMutation();
     saveState();
     if (typeof updateNotificationSettingsUI === 'function') updateNotificationSettingsUI();
     if (checkbox.checked) {
@@ -1011,7 +1077,9 @@ function toggleNotificationChannel(channelKey, isChecked) {
     if (channelKey === 'hydration') {
         window.appState.waterRemindersEnabled = Boolean(isChecked);
     }
+    fpRecordNotificationPrefsMutation();
     saveState();
+    if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
     if (typeof updateNotificationSettingsUI === 'function') updateNotificationSettingsUI();
 }
 
@@ -1118,7 +1186,9 @@ window.handleBellNotificationToggle = async function() {
     } else {
         window.appState.notificationsEnabled = false;
         window.appState.notificationPreference = 'muted';
+        fpRecordNotificationPrefsMutation();
         saveState();
+        if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
         updateNotificationSettingsUI();
         if (typeof showNotification === 'function') {
             showNotification('System Alerts Muted', 'System notifications paused cleanly. Toggle anytime to re-enable.', 'info');

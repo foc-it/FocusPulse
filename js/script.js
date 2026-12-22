@@ -531,10 +531,64 @@ window.__fpSyncTimerOnForeground = function() {
     } catch (e) {}
 };
 
+window.__fpSetTopFadeActive = function(isScrolled) {
+    try {
+        document.documentElement.classList.toggle('fp-scrolled-top', Boolean(isScrolled));
+    } catch (_) {}
+};
+
+window.__fpApplyNativeInsets = function(insets) {
+    try {
+        if (!insets || typeof insets !== 'object') return;
+        const root = document.documentElement;
+        const topDp = Math.max(0, Number(insets.topDp) || 0);
+        const bottomDp = Math.max(0, Number(insets.bottomDp) || 0);
+        const leftDp = Math.max(0, Number(insets.leftDp) || 0);
+        const rightDp = Math.max(0, Number(insets.rightDp) || 0);
+        root.style.setProperty('--fp-native-sat', `${topDp}px`);
+        root.style.setProperty('--fp-native-sab', `${bottomDp}px`);
+        root.style.setProperty('--fp-native-sal', `${leftDp}px`);
+        root.style.setProperty('--fp-native-sar', `${rightDp}px`);
+    } catch (_) {}
+};
+
+function initTopScrollFadeEngine() {
+    if (window._fpTopScrollFadeBound) return;
+    window._fpTopScrollFadeBound = true;
+    try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.getWindowInsetsJson === 'function') {
+            const raw = window.AndroidBridge.getWindowInsetsJson();
+            if (raw) window.__fpApplyNativeInsets(JSON.parse(raw));
+        }
+    } catch (_) {}
+
+    let rafPending = false;
+    const syncScrollFade = () => {
+        rafPending = false;
+        const bodyRoot = document.getElementById('app-body-root');
+        const scrollTop = Math.max(
+            bodyRoot ? bodyRoot.scrollTop : 0,
+            window.scrollY || document.documentElement.scrollTop || 0
+        );
+        window.__fpSetTopFadeActive(scrollTop > 6);
+    };
+    const onScroll = () => {
+        if (!rafPending) {
+            rafPending = true;
+            requestAnimationFrame(syncScrollFade);
+        }
+    };
+    const bodyRoot = document.getElementById('app-body-root');
+    if (bodyRoot) bodyRoot.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    syncScrollFade();
+}
+
 let appBooted = false;
 function bootApp() {
     if (appBooted) return;
     appBooted = true;
+    initTopScrollFadeEngine();
 
     try {
         loadState();

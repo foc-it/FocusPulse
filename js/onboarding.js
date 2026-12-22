@@ -189,6 +189,12 @@ function saveLocalGuestName(nameVal) {
 window.handleOnboardingStepANameInput = function(nameVal) {
     saveLocalGuestName(nameVal);
     const clean = String(nameVal || '').trim();
+    const errEl = document.getElementById('ob-step-a-name-error');
+    const nameInput = document.getElementById('ob-step-a-name');
+    if (clean) {
+        if (errEl) errEl.classList.add('hidden');
+        if (nameInput) nameInput.style.borderColor = '';
+    }
     const initials = clean ? clean.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'FP';
     const initEl = document.getElementById('ob-step-a-initials');
     if (initEl && (!window.appState?.user?.avatarDataUrl)) {
@@ -722,6 +728,12 @@ async function handleOnboardingSignUpSubmit(e) {
         errEl.innerText = '';
     }
 
+    if (!name || name.length < 1) {
+        showError("Please enter your name to create your account.");
+        const nameInput = document.getElementById('ob-signup-name');
+        if (nameInput) nameInput.focus();
+        return;
+    }
     if (!email || !email.includes('@')) {
         showError("Please enter a valid email address.");
         return;
@@ -750,6 +762,12 @@ async function handleOnboardingForgotSubmit(e) {
     const errEl = document.getElementById('ob-auth-error-banner');
     if (errEl) errEl.classList.add('hidden');
 
+    if (!name || name.length < 1) {
+        showError("Please enter your name to create your account.");
+        const nameInput = document.getElementById('ob-signup-name');
+        if (nameInput) nameInput.focus();
+        return;
+    }
     if (!email || !email.includes('@')) {
         if (errEl) {
             errEl.innerText = "Please enter the email address associated with your account.";
@@ -897,7 +915,7 @@ function renderOnboardingAuthView(mode = 'welcome') {
 
                 <form data-fp-submit="handleOnboardingSignUpSubmit" data-fp-arg0="$ev" data-fp-argtypes="$ev" class="space-y-3 text-xs">
                     <div>
-                        <label for="ob-signup-name" class="block font-bold mb-1" style="color:var(--v-fg2)">Your Name</label>
+                        <label for="ob-signup-name" class="block font-bold mb-1" style="color:var(--v-fg2)">Your Name <span class="text-rose-500">*</span></label>
                         <input type="text" id="ob-signup-name" required placeholder="Enter your name..." class="w-full px-3.5 py-2.5 rounded-xl font-semibold focus:outline-none">
                     </div>
                     <div>
@@ -1762,6 +1780,30 @@ function updateWizardTopProgressBar(stepKey) {
 }
 
 function goOnboardingNext(currentStep, skipped = false) {
+    if (currentStep === 'step_a') {
+        const nameEl = document.getElementById('ob-step-a-name');
+        const rawInputVal = (nameEl ? nameEl.value : '').trim();
+        const existingName = String(window.appState?.user?.name || '').trim();
+        const placeholders = new Set(['Scholar', 'Student Scholar', 'Guest', 'Guest Scholar', 'Friend']);
+        const resolvedName = rawInputVal || (placeholders.has(existingName) ? '' : existingName);
+        const errBanner = document.getElementById('ob-step-a-name-error');
+        if (!resolvedName) {
+            if (errBanner) {
+                errBanner.textContent = 'Please enter your name to continue.';
+                errBanner.classList.remove('hidden');
+            }
+            if (nameEl) {
+                nameEl.focus();
+                nameEl.style.borderColor = '#f43f5e';
+            }
+            if (typeof showNotification === 'function') {
+                showNotification('Name Required', 'Please fill in your name before continuing onboarding.', 'warning');
+            }
+            return;
+        }
+        if (errBanner) errBanner.classList.add('hidden');
+        if (nameEl) nameEl.style.borderColor = '';
+    }
     if (!skipped) {
         try {
             commitCurrentStepInputs(currentStep);
@@ -2445,11 +2487,12 @@ function renderOnboardingWizardStep(stepKey = 'step_a') {
                         </div>
 
                         <div>
-                            <label for="ob-step-a-name" class="block text-xs font-bold mb-1" style="color:var(--v-fg2)">Your Preferred Name or Nickname</label>
-                            <input type="text" id="ob-step-a-name" value="${escapeHtml(currentName)}" placeholder="Enter your name..."
+                            <label for="ob-step-a-name" class="block text-xs font-bold mb-1" style="color:var(--v-fg2)">Your Preferred Name or Nickname <span class="text-rose-500">*</span></label>
+                            <input type="text" id="ob-step-a-name" required value="${escapeHtml(currentName)}" placeholder="Enter your name..."
                                 data-fp-input="handleOnboardingStepANameInput" data-fp-arg0="$val" data-fp-argtypes="$val"
                                 data-fp-enter="goOnboardingNext" data-fp-arg0="step_a" data-fp-arg1="false" data-fp-argtypes="str,bool"
                                 class="w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold focus:outline-none">
+                            <p id="ob-step-a-name-error" class="hidden text-[11px] font-medium text-rose-500 mt-1"></p>
                         </div>
 
                         <!-- Profile Picture Upload & Preset Picker -->
@@ -2585,9 +2628,6 @@ function renderOnboardingWizardStep(stepKey = 'step_a') {
                         ← Back
                     </button>
                     <div class="flex items-center gap-2">
-                        <button type="button" data-fp-click="goOnboardingNext" data-fp-arg0="step_a" data-fp-arg1="true" data-fp-argtypes="str,bool" class="px-4 py-2 rounded-xl text-xs font-bold transition hover:underline" style="color:var(--v-fg2)">
-                            Skip for now
-                        </button>
                         <button type="button" data-fp-click="goOnboardingNext" data-fp-arg0="step_a" data-fp-arg1="false" data-fp-argtypes="str,bool" class="v-accent-btn px-6 py-2 rounded-xl text-xs font-extrabold shadow-md transition flex items-center gap-1.5">
                             <span>Continue</span>
                             <i class="fa-solid fa-arrow-right text-[10px]"></i>

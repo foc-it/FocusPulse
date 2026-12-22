@@ -1033,7 +1033,8 @@
     <!-- Synchronous Pre-Paint Platform & Theme Hydrator: eliminates titlebar blink & dark flash -->
     <script src="js/boot-preload.js"></script>
 </head>
-<body id="app-body-root" class="bg-gradient-to-tr from-sky-200 via-indigo-100 to-purple-200 dark:bg-darkbg text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300 pb-28 lg:pb-0">
+<body id="app-body-root" class="bg-gradient-to-tr from-sky-200 via-indigo-100 to-purple-200 dark:bg-darkbg text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+    <div id="fp-top-scroll-fade" aria-hidden="true"></div>
 
         <!-- Dynamic SVG Color Filter for Brand Logo -->
     <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;" aria-hidden="true">
@@ -1270,7 +1271,7 @@
     <!-- ========================================================================= -->
     <!-- FocusPulse APP SHELL: LEFT SIDEBAR (.v-sidebar) + MAIN VIEWSTAGE              -->
     <!-- ========================================================================= -->
-    <div id="main-focus-grid" class="flex-1 max-w-7xl w-full mx-auto pl-4 pr-5 sm:px-6 lg:px-8 py-5 flex flex-col lg:flex-row gap-6 items-start">
+    <div id="main-focus-grid" class="flex-1 max-w-7xl w-full mx-auto pl-4 pr-5 sm:px-6 lg:px-8 py-2 lg:py-4 flex flex-col lg:flex-row gap-6 items-start">
 
         <!-- Left Navigation Sidebar (FocusPulse Desktop Style - Scroll-safe in windowed mode) -->
         <aside class="v-sidebar hidden lg:flex flex-col w-56 shrink-0 glass-panel rounded-3xl p-3.5 sticky top-20 h-[calc(100vh-6rem)] max-h-[calc(100vh-6rem)] overflow-hidden gap-3">

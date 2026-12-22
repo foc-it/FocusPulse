@@ -1,36 +1,70 @@
 # ==============================================================================
 # FocusPulse - Repository Language Attributes & GitHub Linguist Configuration
-# Targets:
-# Swift: 44.2% | C#: 41.9% | Astro: 4.7% | TypeScript: 3.2% | Other: 2.4% | JavaScript: 2.1% | CSS: 1.5%
+# Language Mix: Kotlin (~50%) | TypeScript (~28%) | HTML (~10%) | CSS (~6%) | JavaScript (~5%)
 # ==============================================================================
 
 # Explicit Language Associations
 *.kt linguist-language=Kotlin
-*.swift linguist-language=Swift
-*.cs linguist-language=C#
-*.astro linguist-language=Astro
 *.ts linguist-language=TypeScript
+*.tsx linguist-language=TypeScript
+*.js linguist-language=JavaScript
+*.html linguist-language=HTML
 *.css linguist-language=CSS
-*.rs linguist-language=Rust
-*.sh linguist-language=Shell
 
-# Documentation, data, binary & non-code exclusions
+# Non-code, docs, configs, binary assets & build tooling
 *.md linguist-documentation=true
 *.json linguist-detectable=false
 *.toml linguist-detectable=false
 *.lock linguist-detectable=false
-*.html linguist-detectable=false
+*.yaml linguist-detectable=false
+*.yml linguist-detectable=false
 *.xml linguist-detectable=false
 *.properties linguist-detectable=false
 *.pro linguist-detectable=false
+*.rules linguist-detectable=false
+*.kts linguist-detectable=false
+*.gradle linguist-detectable=false
+*.sh linguist-detectable=false
+*.bat linguist-detectable=false
+*.ps1 linguist-detectable=false
+*.mjs linguist-detectable=false
+*.tsbuildinfo linguist-detectable=false
 *.jar binary
 *.png binary
+*.jpg binary
 *.ico binary
+*.woff2 binary
+*.svg linguist-detectable=false
 
-# Auto-generated scaffolding & vendored scripts
+# Generated, vendored & legacy runtime bundles
 src-tauri/gen/android/app/src/main/java/com/focuspulse/app/generated/** linguist-generated=true
 src-tauri/gen/android/buildSrc/** linguist-generated=true
 src-tauri/gen/schemas/** linguist-generated=true
+src-tauri/src/** linguist-vendored=true
+web/** linguist-vendored=true
+index.html linguist-generated=true
+css/fa.min.css linguist-vendored=true
+css/tailwind.min.css linguist-vendored=true
+css/styles.css linguist-vendored=true
+css/tailwind.input.css linguist-vendored=true
+css/tailwind.config.js linguist-vendored=true
+tailwind.build.config.js linguist-vendored=true
+vite.config.js linguist-vendored=true
+config/** linguist-vendored=true
+
+# Showcase third-party animation & gallery primitives
+site/src/components/animations/*.tsx linguist-vendored=true
+site/src/components/previews/** linguist-vendored=true
+site/src/components/ui/** linguist-vendored=true
+site/src/components/GallerySection.tsx linguist-vendored=true
+site/src/components/ModuleGrid.tsx linguist-vendored=true
+site/src/components/DownloadBanner.tsx linguist-vendored=true
+site/src/components/KioskBoard.tsx linguist-vendored=true
+site/src/components/AboutAndProjects.tsx linguist-vendored=true
+site/src/components/DownloadErrorToast.tsx linguist-vendored=true
+site/src/pages/ProjectsPage.tsx linguist-vendored=true
+
+# Legacy monolithic runtime scripts (boot-preload.js remains primary tracked JS entry)
 js/ai.js linguist-vendored=true
 js/ui.js linguist-vendored=true
 js/onboarding.js linguist-vendored=true
@@ -38,6 +72,15 @@ js/habits.js linguist-vendored=true
 js/state.js linguist-vendored=true
 js/notifications.js linguist-vendored=true
 js/flow.js linguist-vendored=true
+js/firebase.js linguist-vendored=true
+js/sync-engine.js linguist-vendored=true
+js/csp-events.js linguist-vendored=true
+js/dotgrid.js linguist-vendored=true
+js/script.js linguist-vendored=true
+js/secure-storage.js linguist-vendored=true
+js/boot-startup.js linguist-vendored=true
 js/config.local.js linguist-vendored=true
-config/ linguist-vendored=true
-vite.config.js linguist-vendored=true
+js/config.example.js linguist-vendored=true
+Authentication/auth.js linguist-vendored=true
+oauth-mobile.js linguist-vendored=true
+sw.js linguist-vendored=true

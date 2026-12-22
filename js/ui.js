@@ -420,6 +420,9 @@ function switchAppView(viewName, pushHistory = true, force = false, subRouteHint
                 }
             });
         }
+        if (typeof window.__fpSetTopFadeActive === 'function') {
+            window.__fpSetTopFadeActive(false);
+        }
     };
     scrollAllToTopNow();
     requestAnimationFrame(() => {
@@ -1227,8 +1230,10 @@ function fpRecordAppearancePrefsMutation() {
                 accentColor: window.appState.accentColor || '#6366f1',
                 customBgColor: window.appState.customBgColor || '#090a0f',
                 liquidEffect: Boolean(window.appState.liquidEffect),
+                performanceMode: Boolean(window.appState.performanceMode),
+                uiScale: Number(window.appState.uiScale) || 0,
                 profileThemePalette: window.appState.profileThemePalette || null,
-                _explicitProfileThemeChosen: Boolean(window.appState._explicitProfileThemeChosen)
+                _explicitProfileThemeChosen: Boolean(window.appState._explicitProfileThemeChosen || window.appState.solidTheme === 'profile')
             });
         }
     } catch (_) {}
@@ -1279,9 +1284,12 @@ function setSurfaceMode(mode) {
 
     window.appState.theme = nextMode;
     if (nextMode === 'light' && window.appState.solidTheme === 'pureblack') {
+        window.appState._lastDarkSolidTheme = 'pureblack';
         window.appState.solidTheme = 'purewhite';
     } else if (nextMode === 'dark' && window.appState.solidTheme === 'purewhite') {
-        window.appState.solidTheme = 'obsidian';
+        window.appState.solidTheme = (window.appState._lastDarkSolidTheme && window.appState._lastDarkSolidTheme !== 'purewhite')
+            ? window.appState._lastDarkSolidTheme
+            : 'pureblack';
     }
     applyThemeVariables();
     fpRecordAppearancePrefsMutation();
@@ -1442,6 +1450,7 @@ function togglePerformanceMode(forceValue) {
         window.appState.performanceMode = !Boolean(window.appState.performanceMode);
     }
     applyThemeVariables();
+    fpRecordAppearancePrefsMutation();
     saveState();
     renderThemePalettes();
     if (typeof startDashboardNextUpSlider === 'function') {
@@ -1461,14 +1470,14 @@ function changeUiScale(delta) {
     const next = delta === 0 ? 0 : Math.max(-5, Math.min(5, current + Number(delta)));
     window.appState.uiScale = next;
     applyThemeVariables();
+    fpRecordAppearancePrefsMutation();
     saveState();
     renderThemePalettes();
     if (typeof detectAndApplyPlatformUI === 'function') detectAndApplyPlatformUI();
-    syncWebDashboardUrl(viewName, subRouteHint, pushHistory);
     const pct = 100 + (next * 5);
     showNotification(
         `Interface Scale: ${pct}%`,
-        next === 0 ? "Restored default 100% interface scaling." : `Scaled entire interface typography & layout to ${pct}% (${next > 0 ? '+' + next : next}).`,
+        next === 0 ? "Restored regular default interface scaling." : `Scaled entire interface typography & layout to ${pct}% (${next > 0 ? '+' + next : next}).`,
         "info"
     );
 }
@@ -1477,10 +1486,10 @@ function setUiScaleDirect(stepVal) {
     const next = Math.max(-5, Math.min(5, parseInt(stepVal, 10) || 0));
     window.appState.uiScale = next;
     applyThemeVariables();
+    fpRecordAppearancePrefsMutation();
     saveState();
     renderThemePalettes();
     if (typeof detectAndApplyPlatformUI === 'function') detectAndApplyPlatformUI();
-    syncWebDashboardUrl(viewName, subRouteHint, pushHistory);
 }
 
 function renderThemePalettes() {
@@ -3933,9 +3942,10 @@ function addWorkspaceTodo() {
 }
 
 function toggleLiquidGlassEffect() {
-    window.appState.liquidEffect = !window.appState.liquidEffect;
-    applyLiquidGlass(window.appState.liquidEffect);
+    window.appState.liquidEffect = !Boolean(window.appState.liquidEffect);
+    applyLiquidGlass(window.appState.liquidEffect, true);
     applyThemeVariables();
+    fpRecordAppearancePrefsMutation();
     saveState();
     renderThemePalettes();
     showNotification(
@@ -4019,7 +4029,7 @@ function initLiquidGlassDisplacementEngine(forceRebuild = false) {
 window.initLiquidGlassDisplacementEngine = initLiquidGlassDisplacementEngine;
 
 function applyLiquidGlass(isLiquid, skipSave = false) {
-    const enabled = Boolean(isLiquid);
+    const enabled = (isLiquid === true || isLiquid === 'true');
     if (window.appState) {
         window.appState.liquidEffect = enabled;
         if (!skipSave) {

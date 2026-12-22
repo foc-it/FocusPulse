@@ -1529,8 +1529,9 @@ function applyThemeVariables() {
     const scale = Math.max(-5, Math.min(5, Number(window.appState.uiScale) || 0));
     window.appState.uiScale = scale;
     const scalePct = 100 + (scale * 5);
+    const rootFontPct = Number((90 + (scale * 4.5)).toFixed(2));
     const scaleFactor = Number((scalePct / 100).toFixed(2));
-    document.documentElement.style.fontSize = `${scalePct}%`;
+    document.documentElement.style.fontSize = `${rootFontPct}%`;
     document.documentElement.style.setProperty('--fp-ui-scale', String(scaleFactor));
     document.documentElement.setAttribute('data-ui-scale', String(scale));
 
@@ -1733,6 +1734,8 @@ function loadState() {
     window.appState.githubRepo = 'foc-it/focuspulse';
     if (!window.appState.solidTheme || (!window.appState.hasCompletedOnboarding && window.appState.solidTheme === 'profile' && !window.appState._explicitProfileThemeChosen)) {
         window.appState.solidTheme = 'obsidian';
+    } else if (window.appState.solidTheme === 'profile') {
+        window.appState._explicitProfileThemeChosen = true;
     }
     if (!window.appState.accentColor) window.appState.accentColor = '#5f5bf6';
     if (!window.appState.customBgColor) window.appState.customBgColor = '#0c0b0b';
@@ -1769,7 +1772,7 @@ function loadState() {
             });
         }
     }
-    applyLiquidGlass(window.appState.liquidEffect === true);
+    applyLiquidGlass(window.appState.liquidEffect === true, true);
     applyThemeVariables();
     if (typeof syncExeDesktopBridge === 'function') syncExeDesktopBridge();
     const toggle = document.getElementById('streak-toggle-input');
@@ -2356,7 +2359,7 @@ function importData(event) {
         }
     }
             saveState(true);
-            applyLiquidGlass(window.appState.liquidEffect === true);
+            applyLiquidGlass(window.appState.liquidEffect === true, true);
             applyThemeVariables();
             if (typeof window.updateUI === 'function') window.updateUI();
             if (typeof showNotification === 'function') {

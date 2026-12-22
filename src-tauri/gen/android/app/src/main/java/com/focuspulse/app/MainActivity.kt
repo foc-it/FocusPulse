@@ -1,10 +1,8 @@
 package com.focuspulse.app
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,9 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.credentials.CredentialManager
 import androidx.credentials.CredentialManagerCallback
 import androidx.credentials.GetCredentialRequest
@@ -241,43 +236,31 @@ class MainActivity : TauriActivity() {
       )
     )
 
-    // Restore last-known app surface color across status bar / notch & navigation bar immediately on boot
-    try {
-      val prefs = getSharedPreferences("focuspulse_theme_native", Context.MODE_PRIVATE)
-      val savedBg = prefs.getString("surface_bg_hex", "#090A0F") ?: "#090A0F"
-      val savedLight = prefs.getBoolean("surface_is_light", false)
-      updateSystemBarAppearance(savedBg, savedLight)
-    } catch (_: Exception) {}
+    // Restore last-known app surface color and configure true edge-to-edge full-screen insets
+    val savedSurface = ThemeSurfaceController.loadSavedSurfaceState(this)
+    updateSystemBarAppearance(savedSurface.bgHex, savedSurface.isLightSurface)
+    EdgeToEdgeFadeController.attachEdgeToEdgeInsets(
+      this,
+      findViewById(android.R.id.content)
+    ) { mainWebView }
+  }
 
-    // Respect status bar & system navigation bar safe-area insets
-    ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
-      val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-      view.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-      insets
+  fun updateSystemBarAppearance(bgHex: String, isLightSurface: Boolean) {
+    runOnUiThread {
+      ThemeSurfaceController.applySystemBarAppearance(
+        this,
+        window,
+        findViewById<View>(android.R.id.content),
+        mainWebView,
+        bgHex,
+        isLightSurface
+      )
     }
   }
 
-  @Suppress("DEPRECATION")
-  fun updateSystemBarAppearance(bgHex: String, isLightSurface: Boolean) {
-    runOnUiThread {
-      try {
-        val cleanHex = bgHex.trim().ifEmpty { if (isLightSurface) "#F4F4F6" else "#090A0F" }
-        val colorInt = Color.parseColor(cleanHex)
-        window.statusBarColor = colorInt
-        window.navigationBarColor = colorInt
-        window.decorView.setBackgroundColor(colorInt)
-        findViewById<View>(android.R.id.content)?.setBackgroundColor(colorInt)
-        mainWebView?.setBackgroundColor(colorInt)
-        val controller = WindowInsetsControllerCompat(window, window.decorView)
-        controller.isAppearanceLightStatusBars = isLightSurface
-        controller.isAppearanceLightNavigationBars = isLightSurface
-        getSharedPreferences("focuspulse_theme_native", Context.MODE_PRIVATE)
-          .edit()
-          .putString("surface_bg_hex", cleanHex)
-          .putBoolean("surface_is_light", isLightSurface)
-          .apply()
-      } catch (_: Exception) {}
-    }
+  override fun onTrimMemory(level: Int) {
+    super.onTrimMemory(level)
+    WebViewPerformanceOptimizer.trimWebViewMemory(mainWebView, level)
   }
 
   fun applyWebViewPerformanceTuning(perfModeEnabled: Boolean) {
@@ -294,6 +277,7 @@ class MainActivity : TauriActivity() {
     ensureBridgeInitialized()
     WebViewPerformanceOptimizer.apply(this, webView, settingsManager.isPerfModeEnabled())
     webView.addJavascriptInterface(androidBridge, "AndroidBridge")
+    EdgeToEdgeFadeController.bindWebViewEdgeToEdgeAndScrollFade(this, webView)
     pendingDeepLinkJson?.let { payloadJson ->
       pendingDeepLinkJson = null
       dispatchDeepLinkPayload(payloadJson)

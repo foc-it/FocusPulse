@@ -141,12 +141,10 @@
             root.classList.add('v-perf-mode');
             root.setAttribute('data-perf-mode', 'on');
         }
-        if (st.uiScale) {
-            var sc = Math.max(-5, Math.min(5, Number(st.uiScale) || 0));
-            root.style.fontSize = (100 + sc * 5) + '%';
-            root.style.setProperty('--fp-ui-scale', String((1 + sc * 0.05).toFixed(2)));
-            root.setAttribute('data-ui-scale', String(sc));
-        }
+        var sc = st.uiScale ? Math.max(-5, Math.min(5, Number(st.uiScale) || 0)) : 0;
+        root.style.fontSize = (90 + sc * 4.5) + '%';
+        root.style.setProperty('--fp-ui-scale', String((1 + sc * 0.05).toFixed(2)));
+        root.setAttribute('data-ui-scale', String(sc));
         root.setAttribute('data-icon-mode', st.logoColorMode === 'icon-tint' ? 'icon-tint' : 'badge');
         if (localStorage.getItem('focuspulse_explicitly_logged_out') === 'true' || st.hasCompletedOnboarding === false) {
             root.classList.add('fp-onboarding-active');

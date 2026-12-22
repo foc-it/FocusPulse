@@ -254,6 +254,7 @@ img {
 
 html {
     font-family: 'Outfit', 'Inter', sans-serif;
+    font-size: 90%;
     overflow-x: hidden;
     overflow-y: hidden;
     height: 100%;
@@ -263,8 +264,37 @@ html {
 }
 body {
     font-family: 'Outfit', 'Inter', sans-serif;
+    font-weight: 400;
     box-sizing: border-box;
     -webkit-font-smoothing: antialiased;
+}
+#app-body-root,
+#fp-onboarding-shell,
+#fp-startup-overlay {
+    font-weight: 400;
+}
+#app-body-root .font-black,
+#app-body-root .font-extrabold,
+#app-body-root .font-bold,
+#app-body-root strong,
+#app-body-root b,
+#fp-onboarding-shell .font-black,
+#fp-onboarding-shell .font-extrabold,
+#fp-onboarding-shell .font-bold,
+#fp-onboarding-shell strong,
+#fp-startup-overlay .font-black,
+#fp-startup-overlay .font-extrabold,
+#fp-startup-overlay .font-bold {
+    font-weight: 500 !important;
+}
+#app-body-root .font-semibold,
+#fp-onboarding-shell .font-semibold,
+#fp-startup-overlay .font-semibold {
+    font-weight: 400 !important;
+}
+#left-stack-container .glass-panel,
+#left-stack-container .liquid-panel {
+    contain: layout style;
 }
 *, *::before, *::after {
     box-sizing: border-box;
@@ -814,7 +844,7 @@ html.liquid-off .v-nav-btn {
 .v-nav-btn--active {
     background: linear-gradient(90deg, rgba(var(--v-accent-rgb, 99, 102, 241), 0.18) 0%, rgba(var(--v-secondary-rgb, 34, 211, 238), 0.10) 100%) !important;
     color: var(--v-fg) !important;
-    font-weight: 800 !important;
+    font-weight: 500 !important;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -1136,7 +1166,7 @@ html.liquid-on.dark .fp-custom-select-menu {
 .fp-custom-select-option.selected {
     background: rgba(var(--v-accent-rgb), 0.18);
     color: var(--v-fg);
-    font-weight: 800;
+    font-weight: 500;
 }
 
 /* Toggle Switch Pill (Updates Section) */
@@ -1441,7 +1471,7 @@ html.liquid-on.dark .fp-custom-select-menu {
     align-items: center;
     justify-content: center;
     font-size: 0.8125rem;
-    font-weight: 900;
+    font-weight: 500;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     flex-shrink: 0;
@@ -1528,8 +1558,8 @@ html[data-icon-mode="icon-tint"] .fp-accent-icon-badge {
    ========================================================================== */
 #timer-display,
 .fp-pomo-digits {
-    font-family: 'Museo Sans 900', 'MuseoSans-900', 'Museo Sans 700', 'MuseoSans-700', 'Museo Sans', 'Montserrat', 'Plus Jakarta Sans', sans-serif !important;
-    font-weight: 900 !important;
+    font-family: 'Outfit', 'Inter', sans-serif !important;
+    font-weight: 500 !important;
     font-style: normal !important;
     font-variant-numeric: tabular-nums lining-nums !important;
     font-feature-settings: "tnum" 1, "lnum" 1, "zero" 0 !important;
@@ -1789,17 +1819,17 @@ textarea:focus-visible,
 }
 
 .fp-startup-title {
-    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
-    font-size: clamp(1.85rem, 4vw, 2.45rem);
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
+    font-family: 'Outfit', 'Inter', sans-serif;
+    font-size: clamp(1.55rem, 3.4vw, 2.05rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
     color: var(--v-fg, #ffffff);
 }
 
 .fp-startup-subtitle {
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 400;
     letter-spacing: 0.04em;
     color: var(--v-fg2, #9c9794);
     margin-top: 3px;
@@ -2359,7 +2389,7 @@ nav.fp-ios-floating-nav,
 
 .fp-ios-nav-item.active {
     color: var(--v-accent, #5f5bf6) !important;
-    font-weight: 800 !important;
+    font-weight: 500 !important;
     transform: none !important;
 }
 
@@ -2472,6 +2502,10 @@ html[data-surface="light"] .fp-auth-morph-btn--logout {
     --sab: env(safe-area-inset-bottom, 0px);
     --sal: env(safe-area-inset-left, 0px);
     --sar: env(safe-area-inset-right, 0px);
+    --fp-native-sat: 0px;
+    --fp-native-sab: 0px;
+    --fp-native-sal: 0px;
+    --fp-native-sar: 0px;
 }
 
 html {
@@ -2481,6 +2515,7 @@ html {
     overflow: hidden;
     overscroll-behavior: none !important;
     overscroll-behavior-y: none !important;
+    background-color: var(--v-bg0, #090a0f);
 }
 
 body#app-body-root {
@@ -2494,6 +2529,9 @@ body#app-body-root {
     overscroll-behavior-y: none !important;
     padding-top: 0 !important;
     margin-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-bottom: 0 !important;
+    background-color: var(--v-bg0, #090a0f);
     box-sizing: border-box;
 }
 
@@ -2503,18 +2541,21 @@ body#app-body-root {
 }
 
 /* On desktop (Web & Desktop EXE, viewports >= 1024px):
-   Ensure footer is at the very bottom with 0 bottom padding gap */
+   Ensure tight fit with zero excess bottom white space */
 @media (min-width: 1024px) {
     body#app-body-root {
         padding-bottom: 0 !important;
     }
+    #main-focus-grid {
+        padding-bottom: 10px !important;
+    }
 }
 
 /* On mobile/APK (viewports < 1024px):
-   Reserve space for floating bottom navigation bar */
+   Keep body padding 0 so no double-stacked white space forms below page content */
 @media (max-width: 1023px) {
     body#app-body-root {
-        padding-bottom: 84px !important;
+        padding-bottom: 0 !important;
     }
 }
 
@@ -2569,8 +2610,9 @@ header.v-topbar,
         width: 100% !important;
     }
 
-    #main-focus-grid {
-        padding-top: 60px !important;
+    html:not(.android-apk):not(.fp-hide-topbar) #main-focus-grid {
+        padding-top: 56px !important;
+        padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
     }
 
     nav.v-bottom-nav,
@@ -2578,7 +2620,7 @@ header.v-topbar,
         position: fixed !important;
         left: 50% !important;
         right: auto !important;
-        bottom: 12px !important;
+        bottom: max(10px, calc(max(var(--fp-native-sab, 0px), env(safe-area-inset-bottom, 0px)) + 4px)) !important;
         transform: translateX(-50%) translateZ(0) !important;
         width: min(calc(100% - 20px), 440px) !important;
         max-width: calc(100% - 20px) !important;
@@ -2638,8 +2680,8 @@ header.v-topbar,
         gap: 0.75rem !important;
     }
     html.android-apk #main-focus-grid {
-        padding-top: 2px !important;
-        padding-bottom: 5.5rem !important;
+        padding-top: calc(max(var(--fp-native-sat, 0px), env(safe-area-inset-top, 0px)) + 4px) !important;
+        padding-bottom: calc(68px + max(var(--fp-native-sab, 0px), env(safe-area-inset-bottom, 0px))) !important;
         margin-top: 0 !important;
         gap: 0.65rem !important;
     }
@@ -2670,7 +2712,7 @@ header.v-topbar,
         flex-shrink: 0 !important;
     }
     .fp-pomo-digits {
-        font-size: clamp(2.15rem, 9vw, 2.75rem) !important;
+        font-size: clamp(1.85rem, 7.5vw, 2.35rem) !important;
         margin-top: 0.35rem !important;
     }
     #fp-onboarding-shell {
@@ -3111,8 +3153,8 @@ input.fp-habit-checkbox[type="checkbox"]:checked::after {
     }
     html.desk-ui .fp-hero-weekday,
     html.web-ui:not(.mobile-ui) .fp-hero-weekday {
-        font-size: 13px !important;
-        font-weight: 800 !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
         line-height: 1.05 !important;
         letter-spacing: -0.01em !important;
         margin-bottom: 1px !important;
@@ -3122,11 +3164,11 @@ input.fp-habit-checkbox[type="checkbox"]:checked::after {
         display: inline-flex !important;
         align-items: baseline !important;
         gap: 5px !important;
-        font-family: 'Bahnschrift Condensed', 'Roboto Condensed', 'Arial Narrow', 'Impact', sans-serif !important;
+        font-family: 'Bahnschrift Condensed', 'Roboto Condensed', 'Arial Narrow', 'Outfit', sans-serif !important;
         font-stretch: condensed !important;
-        font-weight: 800 !important;
-        font-size: 2.55rem !important;
-        line-height: 0.86 !important;
+        font-weight: 500 !important;
+        font-size: 2.05rem !important;
+        line-height: 0.88 !important;
         letter-spacing: -0.02em !important;
     }
     html.desk-ui #dashboard-hero-card #home-greeting-eyebrow,
@@ -3168,16 +3210,16 @@ input.fp-habit-checkbox[type="checkbox"]:checked::after {
     }
     html.desk-ui .fp-today-ring-num,
     html.web-ui:not(.mobile-ui) .fp-today-ring-num {
-        font-family: 'Bahnschrift Condensed', 'Roboto Condensed', 'Arial Narrow', 'Impact', sans-serif !important;
+        font-family: 'Bahnschrift Condensed', 'Roboto Condensed', 'Arial Narrow', 'Outfit', sans-serif !important;
         font-stretch: condensed !important;
-        font-weight: 800 !important;
-        font-size: 1.95rem !important;
+        font-weight: 500 !important;
+        font-size: 1.55rem !important;
         line-height: 0.9 !important;
     }
     html.desk-ui .fp-today-ring-pct-sign,
     html.web-ui:not(.mobile-ui) .fp-today-ring-pct-sign {
-        font-size: 0.95rem !important;
-        font-weight: 800 !important;
+        font-size: 0.85rem !important;
+        font-weight: 500 !important;
         margin-left: 1px !important;
     }
     html.desk-ui #dashboard-hero-right-col,
@@ -3721,23 +3763,23 @@ input.fp-habit-checkbox[type="checkbox"]:checked::after {
         height: 3.65rem !important;
     }
     html.desk-ui #view-section-account:not(.hidden) > div:nth-child(1) [onclick*="triggerProfileAvatarFilePicker"] {
-        width: 5.5rem !important;
-        height: 5.5rem !important;
+        width: 4.35rem !important;
+        height: 4.35rem !important;
     }
     html.desk-ui #view-section-account:not(.hidden) > div:nth-child(1) #profile-view-avatar {
-        font-size: 2.25rem !important;
+        font-size: 1.65rem !important;
     }
     html.web-ui:not(.mobile-ui) #view-section-account:not(.hidden) > div:nth-child(1) #profile-view-name {
-        font-size: 1.2rem !important;
+        font-size: 1.05rem !important;
         line-height: 1.2 !important;
     }
     html.desk-ui #view-section-account:not(.hidden) > div:nth-child(1) #profile-view-name {
-        font-size: 1.8rem !important;
-        line-height: 1.15 !important;
+        font-size: 1.25rem !important;
+        line-height: 1.2 !important;
     }
     html.desk-ui #view-section-account:not(.hidden) > div:nth-child(1) .space-y-1\.5 > p,
     html.desk-ui #view-section-account:not(.hidden) > div:nth-child(1) #profile-view-subjects {
-        font-size: 1.125rem !important;
+        font-size: 0.875rem !important;
         line-height: 1.28 !important;
     }
     html.desk-ui #view-section-account:not(.hidden) > div:nth-child(1) > div:first-child {
@@ -4657,13 +4699,13 @@ input.fp-habit-checkbox[type="checkbox"]:checked::after {
 }
 .fp-ai-h2 {
     font-size: 0.96rem;
-    font-weight: 800;
+    font-weight: 500;
     margin-top: 0.35rem;
     color: var(--v-fg);
 }
 .fp-ai-h3 {
     font-size: 0.86rem;
-    font-weight: 800;
+    font-weight: 500;
     margin-top: 0.3rem;
     color: var(--v-fg);
 }
@@ -4680,12 +4722,12 @@ input.fp-habit-checkbox[type="checkbox"]:checked::after {
 }
 .fp-ai-li-dot {
     color: var(--v-secondary, #22d3ee);
-    font-weight: 900;
+    font-weight: 500;
     line-height: 1.45;
 }
 .fp-ai-li-num {
     color: var(--v-accent, #6366f1);
-    font-weight: 800;
+    font-weight: 500;
     min-width: 1.15rem;
     flex-shrink: 0;
 }
@@ -6289,12 +6331,12 @@ html.mobile-ui #home-heatmap-mobile-slider-wrap {
 }
 .fp-heatmap-mob-name {
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 500;
     color: var(--v-fg, #0f172a);
 }
 .fp-heatmap-mob-cnt {
     font-size: 9px;
-    font-weight: 800;
+    font-weight: 500;
     line-height: 1.2;
     padding: 1px 5px;
     border-radius: 999px;
@@ -6342,7 +6384,36 @@ html.mobile-ui #home-heatmap-mobile-slider-wrap {
     opacity: 0.92;
 }
 
-/* Android APK: Completely reclaim hidden title-bar space across all widths & sections */
+/* Top Scroll Fade Scrim (fades top content smoothly into status/notch area on scroll instead of a static notch bar) */
+#fp-top-scroll-fade {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(max(var(--fp-native-sat, 28px), env(safe-area-inset-top, 28px)) + 28px);
+    pointer-events: none;
+    z-index: 950;
+    opacity: 0;
+    background: linear-gradient(
+        to bottom,
+        var(--v-bg0, #090a0f) 0%,
+        rgba(var(--v-bg0-rgb, 9, 10, 15), 0.92) 48%,
+        rgba(var(--v-bg0-rgb, 9, 10, 15), 0.45) 76%,
+        rgba(var(--v-bg0-rgb, 9, 10, 15), 0) 100%
+    );
+    transition: opacity 0.22s ease;
+}
+html.android-apk #fp-top-scroll-fade,
+html.mobile-ui.fp-hide-topbar #fp-top-scroll-fade {
+    display: block;
+}
+html.android-apk.fp-scrolled-top #fp-top-scroll-fade,
+html.mobile-ui.fp-hide-topbar.fp-scrolled-top #fp-top-scroll-fade {
+    opacity: 1;
+}
+
+/* Android APK: Completely reclaim hidden title-bar & bottom space across all widths & sections */
 html.android-apk #fp-topbar,
 html.mobile-ui.fp-hide-topbar #fp-topbar {
     display: none !important;
@@ -6355,8 +6426,13 @@ html.mobile-ui.fp-hide-topbar #fp-topbar {
 }
 html.android-apk #main-focus-grid,
 html.mobile-ui.fp-hide-topbar #main-focus-grid {
-    padding-top: calc(env(safe-area-inset-top, 0px) + 6px) !important;
+    padding-top: calc(max(var(--fp-native-sat, 0px), env(safe-area-inset-top, 0px)) + 4px) !important;
+    padding-bottom: calc(68px + max(var(--fp-native-sab, 0px), env(safe-area-inset-bottom, 0px))) !important;
     margin-top: 0 !important;
+}
+html.android-apk #fp-onboarding-shell {
+    padding-top: max(var(--fp-native-sat, 0px), env(safe-area-inset-top, 0px), 8px) !important;
+    padding-bottom: max(var(--fp-native-sab, 0px), env(safe-area-inset-bottom, 0px), 8px) !important;
 }
 html.android-apk #left-stack-container,
 html.android-apk #left-stack-container > div[id^="view-section-"],
@@ -6460,7 +6536,7 @@ html.fp-theme-animating aside {
     color: var(--bt-color);
     font: inherit;
     font-size: var(--bt-fs);
-    font-weight: 800;
+    font-weight: 500;
     line-height: 1;
     white-space: nowrap;
     cursor: pointer;
@@ -6576,13 +6652,13 @@ html.fp-theme-animating aside {
     align-items: center;
     gap: 8px;
     font-size: 12.5px;
-    font-weight: 800;
+    font-weight: 500;
 }
 .activity-ribbon__delta {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-weight: 800;
+    font-weight: 500;
     padding: 3px 8px;
     border-radius: 8px;
     font-size: 11px;
@@ -6601,10 +6677,10 @@ html.fp-theme-animating aside {
     flex-wrap: wrap;
 }
 .activity-ribbon__number {
-    font-size: 32px;
-    line-height: 36px;
-    font-weight: 900;
-    letter-spacing: -0.04em;
+    font-size: 28px;
+    line-height: 32px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
     color: var(--v-fg);
 }
 .activity-ribbon__unit {
@@ -6700,7 +6776,7 @@ html.fp-theme-animating aside {
     background: var(--ac-ink);
     border-radius: 7px;
     padding: 2px 8px;
-    font-weight: 800;
+    font-weight: 500;
 }
 .fp-heatmap-mob-cell.is-out {
     opacity: 0;
