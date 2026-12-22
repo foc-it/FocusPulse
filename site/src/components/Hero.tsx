@@ -6,6 +6,7 @@ import { DotGrid } from '@/components/animations/DotGrid';
 import { SpecularButton } from '@/components/animations/SpecularButton';
 import { FadeContent } from '@/components/animations/FadeContent';
 import { Input } from '@/components/ui/Input';
+import titleLogo from '@/assets/title.png';
 
 interface HeroProps {
   searchQuery: string;
@@ -60,13 +61,13 @@ export function Hero({ searchQuery, onSearchChange }: HeroProps) {
         <div className="mb-6 flex items-center justify-center">
           <div className="inline-flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white/70 px-4 py-2 backdrop-blur-md dark:border-white/10 dark:bg-white/[0.04]">
             <motion.img
-              src="./assets/title.png"
+              src={titleLogo}
               alt=""
               aria-hidden="true"
               initial={prefersReducedMotion ? false : { x: -24, opacity: 0, scale: 0.85 }}
               animate={{ x: 0, opacity: 1, scale: 1 }}
               transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-              className="h-9 w-9 rounded-xl object-cover shadow-xs"
+              className="h-9 w-9 rounded-xl object-contain shadow-xs"
             />
 
             <div className="relative overflow-hidden text-left">
