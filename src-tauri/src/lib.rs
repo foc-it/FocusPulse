@@ -962,64 +962,81 @@ pub fn run() {
 
                 // Background Windows notification daemon thread for 8 AM tasks, 7 PM habits, hydration & custom AI reminders
                 #[cfg(target_os = "windows")]
-                std::thread::spawn(|| {
-                    use std::collections::HashSet;
-                    let mut fired_custom: HashSet<String> = HashSet::new();
-                    let mut last_water_ts: u64 = 0;
-                    loop {
-                        std::thread::sleep(std::time::Duration::from_secs(2));
-                        let now_ms = std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
-                            .unwrap_or_default()
-                            .as_millis() as u64;
+                {
+                    let daemon_handle = app.handle().clone();
+                    std::thread::spawn(move || {
+                        use std::collections::HashSet;
+                        let mut fired_custom: HashSet<String> = HashSet::new();
+                        let mut last_water_ts: u64 = 0;
+                        let mut last_water_intake_ml: u64 = u64::MAX;
+                        loop {
+                            std::thread::sleep(std::time::Duration::from_secs(2));
+                            let now_ms = std::time::SystemTime::now()
+                                .duration_since(std::time::UNIX_EPOCH)
+                                .unwrap_or_default()
+                                .as_millis() as u64;
 
-                        // Backup Pomodoro completion sound & notification if WebView timer was throttled while closed to mini-player/tray
-                        let target_end = POMO_TARGET_END_MS.load(Ordering::SeqCst);
-                        if IS_POMO_RUNNING.load(Ordering::SeqCst)
-                            && target_end > 0
-                            && now_ms >= target_end + 800
-                            && !POMO_ALARM_PLAYED.swap(true, Ordering::SeqCst)
-                        {
-                            spawn_windows_timer_chime("pomodoro");
-                            send_windows_toast("Pomodoro Time's Up! 🎉", "Your FocusPulse timer has finished.");
-                        }
+                            // Backup Pomodoro completion sound & notification if WebView timer was throttled while closed to mini-player/tray
+                            let target_end = POMO_TARGET_END_MS.load(Ordering::SeqCst);
+                            if IS_POMO_RUNNING.load(Ordering::SeqCst)
+                                && target_end > 0
+                                && now_ms >= target_end + 800
+                                && !POMO_ALARM_PLAYED.swap(true, Ordering::SeqCst)
+                            {
+                                spawn_windows_timer_chime("pomodoro");
+                                send_windows_toast("Pomodoro Time's Up! 🎉", "Your FocusPulse timer has finished.");
+                            }
 
-                        let json_opt = DESKTOP_REMINDERS_JSON
-                            .get()
-                            .and_then(|m| m.lock().ok())
-                            .map(|g| g.clone());
-                        if let Some(raw) = json_opt {
-                            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
-                                if !v.get("enabled").and_then(|x| x.as_bool()).unwrap_or(true) {
-                                    continue;
-                                }
-                                if let Some(arr) = v.get("customReminders").and_then(|x| x.as_array()) {
-                                    for item in arr {
-                                        let id = item.get("id").and_then(|x| x.as_str()).unwrap_or("");
-                                        let title = item.get("title").and_then(|x| x.as_str()).unwrap_or("Reminder");
-                                        let trigger = item.get("triggerAtMs").and_then(|x| x.as_u64()).unwrap_or(0);
-                                        if !id.is_empty() && trigger > 0 && now_ms >= trigger && !fired_custom.contains(id) {
-                                            fired_custom.insert(id.to_string());
-                                            send_windows_toast(&format!("⏰ Reminder: {}", title), "Scheduled FocusPulse reminder.");
+                            let json_opt = DESKTOP_REMINDERS_JSON
+                                .get()
+                                .and_then(|m| m.lock().ok())
+                                .map(|g| g.clone());
+                            if let Some(raw) = json_opt {
+                                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                                    if !v.get("enabled").and_then(|x| x.as_bool()).unwrap_or(true) {
+                                        continue;
+                                    }
+                                    if let Some(arr) = v.get("customReminders").and_then(|x| x.as_array()) {
+                                        for item in arr {
+                                            let id = item.get("id").and_then(|x| x.as_str()).unwrap_or("");
+                                            let title = item.get("title").and_then(|x| x.as_str()).unwrap_or("Reminder");
+                                            let trigger = item.get("triggerAtMs").and_then(|x| x.as_u64()).unwrap_or(0);
+                                            if !id.is_empty() && trigger > 0 && now_ms >= trigger && !fired_custom.contains(id) {
+                                                fired_custom.insert(id.to_string());
+                                                send_windows_toast(&format!("⏰ Reminder: {}", title), "Scheduled FocusPulse reminder.");
+                                            }
                                         }
                                     }
-                                }
-                                if v.get("waterEnabled").and_then(|x| x.as_bool()).unwrap_or(false)
-                                    && v.get("waterRemainingMl").and_then(|x| x.as_u64()).unwrap_or(0) > 0
-                                {
-                                    let interval_ms = v.get("waterIntervalMin").and_then(|x| x.as_u64()).unwrap_or(90).max(15) * 60_000;
-                                    if last_water_ts == 0 {
+                                    let intake_ml = v.get("waterIntakeMl").and_then(|x| x.as_u64()).unwrap_or(0);
+                                    if last_water_intake_ml != u64::MAX && intake_ml > last_water_intake_ml {
                                         last_water_ts = now_ms;
-                                    } else if now_ms.saturating_sub(last_water_ts) >= interval_ms {
-                                        last_water_ts = now_ms;
-                                        let glass = v.get("glassSizeMl").and_then(|x| x.as_u64()).unwrap_or(250);
-                                        send_windows_toast("Hydration Reminder 💧", &format!("Time for a {}ml glass of water!", glass));
+                                    }
+                                    last_water_intake_ml = intake_ml;
+
+                                    let is_main_visible_focused = daemon_handle
+                                        .get_webview_window("main")
+                                        .map(|w| w.is_visible().unwrap_or(true) && w.is_focused().unwrap_or(false))
+                                        .unwrap_or(false);
+
+                                    if v.get("waterEnabled").and_then(|x| x.as_bool()).unwrap_or(false)
+                                        && v.get("waterRemainingMl").and_then(|x| x.as_u64()).unwrap_or(0) > 0
+                                    {
+                                        let interval_ms = v.get("waterIntervalMin").and_then(|x| x.as_u64()).unwrap_or(90).max(15) * 60_000;
+                                        if last_water_ts == 0 || is_main_visible_focused {
+                                            if last_water_ts == 0 {
+                                                last_water_ts = now_ms;
+                                            }
+                                        } else if now_ms.saturating_sub(last_water_ts) >= interval_ms {
+                                            last_water_ts = now_ms;
+                                            let glass = v.get("glassSizeMl").and_then(|x| x.as_u64()).unwrap_or(250);
+                                            send_windows_toast("Hydration Reminder 💧", &format!("Time for a {}ml glass of water!", glass));
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                });
+                    });
+                }
             }
             let _ = app;
             Ok(())

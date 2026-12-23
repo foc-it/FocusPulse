@@ -114,6 +114,11 @@ class FocusPulseAndroidBridge(
     }
 
     @JavascriptInterface
+    fun getNativeAlertHistoryJson(): String {
+        return OfflineSyncDeltaStore.getAlertHistoryJson(activity.applicationContext)
+    }
+
+    @JavascriptInterface
     fun getSigningSha1(): String {
         return activity.getAppSigningSha1()
     }

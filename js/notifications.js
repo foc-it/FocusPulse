@@ -711,10 +711,36 @@ function fpRecordNotificationPrefsMutation() {
 window.fpRecordNotificationPrefsMutation = fpRecordNotificationPrefsMutation;
 
 let _fpLastScheduledNotifRunMs = 0;
+let _fpSessionStartedAt = Date.now();
+let _fpSessionWaterBaselineAt = Date.now();
+let _fpLastHiddenAt = 0;
+const _fpSessionAlertsShown = new Set();
+
+function fpResetSessionNotificationBaseline() {
+    const now = Date.now();
+    _fpSessionStartedAt = now;
+    _fpSessionWaterBaselineAt = now;
+}
+window.fpResetSessionNotificationBaseline = fpResetSessionNotificationBaseline;
+
+function fpReadNativeAndroidAlertHistory() {
+    try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.getNativeAlertHistoryJson === 'function') {
+            const raw = window.AndroidBridge.getNativeAlertHistoryJson();
+            const parsed = raw ? JSON.parse(raw) : null;
+            return (parsed && typeof parsed === 'object') ? parsed : {};
+        }
+    } catch (_) {}
+    return {};
+}
 
 // Comprehensive background & catch-up reminder checks for Water, Tasks, Habits, and Streaks (FP-14)
 function runScheduledNotificationChecks() {
-    if (!window.appState) return;
+    if (!window.appState || !window._fpBootReady) return;
+    if (isOnboardingOrPrefsActive() || window.appState.hasCompletedOnboarding === false) return;
+    if (typeof window.checkDailyHydrationReset === 'function') {
+        window.checkDailyHydrationReset();
+    }
     if (typeof sweepCompletedTasksToHistory === 'function') {
         const moved = sweepCompletedTasksToHistory();
     if (typeof sweepCompletedHabitsToHistory === "function") sweepCompletedHabitsToHistory();
@@ -725,14 +751,19 @@ function runScheduledNotificationChecks() {
 
     if (window.appState.notificationsEnabled === false) return;
     const now = Date.now();
-    if ((now - _fpLastScheduledNotifRunMs) < 2000) return;
+    // Wait out initial startup/auth/sync hydration and avoid repeated rapid checks on focus/restore
+    if ((now - _fpSessionStartedAt) < 8000) return;
+    if ((now - _fpLastScheduledNotifRunMs) < 15000) return;
     _fpLastScheduledNotifRunMs = now;
 
     const channels = window.appState.notificationChannels || { pomodoro: true, tasks: true, habits: true, hydration: true };
     const nowDate = new Date();
     const currentHour = nowDate.getHours();
     const todayKey = typeof formatDateKey === 'function' ? formatDateKey(nowDate) : nowDate.toISOString().slice(0, 10);
+    const acctScope = String(window.appState.authUid || window.appState.authEmail || 'local').trim().toLowerCase() || 'local';
     const localDedup = fpReadLocalAlertDedup();
+    const nativeHistory = fpReadNativeAndroidAlertHistory();
+    let sentScheduledAlertThisPass = false;
 
     // 0. Fire any due custom offline reminders
     if (Array.isArray(window.appState.customReminders) && window.appState.customReminders.length > 0) {
@@ -754,18 +785,26 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 1. Water / Hydration Reminder (strict single trigger per interval across syncs)
+    // 1. Water / Hydration Reminder (in-session interval only; never fire stale reminders immediately at app open)
     if (window.appState.waterRemindersEnabled !== false && channels.hydration !== false) {
         const intervalMin = Math.max(15, Number(window.appState.waterReminderIntervalMin) || 90);
-        const lastWater = Math.max(Number(window.appState.lastWaterReminderAt || 0), Number(localDedup.lastWaterReminderAt || 0));
-        if (!lastWater) {
-            window.appState.lastWaterReminderAt = now;
-            fpWriteLocalAlertDedup({ lastWaterReminderAt: now });
+        const sessionFloor = Math.max(_fpSessionStartedAt, _fpSessionWaterBaselineAt);
+        const recordedWaterMs = Math.max(
+            Number(window.appState.lastWaterReminderAt || 0),
+            Number(localDedup.lastWaterReminderAt || 0),
+            Number(nativeHistory.lastWaterMs || 0)
+        );
+        const lastWater = Math.max(recordedWaterMs, sessionFloor);
+        if (recordedWaterMs < sessionFloor) {
+            window.appState.lastWaterReminderAt = sessionFloor;
+            fpWriteLocalAlertDedup({ lastWaterReminderAt: sessionFloor });
         } else if (now - lastWater >= intervalMin * 60 * 1000) {
             window.appState.lastWaterReminderAt = now;
+            _fpSessionWaterBaselineAt = now;
             fpWriteLocalAlertDedup({ lastWaterReminderAt: now });
             saveState(false, true);
             if ((window.appState.waterIntakeMl || 0) < (window.appState.dailyWaterGoalMl || 2500)) {
+                sentScheduledAlertThisPass = true;
                 showNotification(
                     "Hydration Reminder 💧",
                     `Time for a ${window.appState.glassSizeMl || 250}ml glass of water! (${window.appState.waterIntakeMl || 0}/${window.appState.dailyWaterGoalMl || 2500}ml today)`,
@@ -776,32 +815,49 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 2. Daily 8:00 AM Due Tasks Alert (strictly once per day per device)
-    if (channels.tasks !== false && currentHour >= 8) {
-        const alreadySentTasksToday = (window.appState.lastDueTaskMorningAlertDate === todayKey) || (localDedup.lastDueTaskMorningAlertDate === todayKey);
+    // 2. Daily 8:00 AM Due Tasks Alert (strictly once per day per device/account/native alarm)
+    if (!sentScheduledAlertThisPass && channels.tasks !== false && currentHour >= 8) {
+        const taskSessionKey = `tasks_8am_${acctScope}_${todayKey}`;
+        const alreadySentTasksToday = _fpSessionAlertsShown.has(taskSessionKey)
+            || (window.appState.lastDueTaskMorningAlertDate === todayKey)
+            || (localDedup.lastDueTaskMorningAlertDate === todayKey)
+            || (localDedup.tasks8AmByAcct && localDedup.tasks8AmByAcct[acctScope] === todayKey)
+            || (nativeHistory.tasks8AmDate === todayKey);
         const dueTodayTasks = (window.appState.tasks || []).filter(t => !t.completed && t.dueDate && t.dueDate <= todayKey);
         if (dueTodayTasks.length > 0 && !alreadySentTasksToday) {
+            _fpSessionAlertsShown.add(taskSessionKey);
             window.appState.lastDueTaskMorningAlertDate = todayKey;
             window.appState.lastTaskReminderAt = now;
-            fpWriteLocalAlertDedup({ lastDueTaskMorningAlertDate: todayKey });
+            const nextTasksByAcct = { ...(localDedup.tasks8AmByAcct || {}), [acctScope]: todayKey };
+            fpWriteLocalAlertDedup({ lastDueTaskMorningAlertDate: todayKey, tasks8AmByAcct: nextTasksByAcct });
             saveState(false, true);
+            sentScheduledAlertThisPass = true;
             showNotification(
                 `Today's Due Tasks 📋 (${dueTodayTasks.length})`,
                 `Morning check-in: "${dueTodayTasks[0].title}"${dueTodayTasks.length > 1 ? ` and ${dueTodayTasks.length - 1} more due today.` : ' is due today.'}`,
                 "task",
                 true
             );
+        } else if (alreadySentTasksToday && window.appState.lastDueTaskMorningAlertDate !== todayKey) {
+            window.appState.lastDueTaskMorningAlertDate = todayKey;
         }
     }
 
-    // 3. Daily 7:00 PM (19:00) Unmarked Habits Alert (strictly once per day per device)
-    if (channels.habits !== false && currentHour >= 19) {
-        const alreadySentHabitsToday = (window.appState.lastUnmarkedHabit7PmDate === todayKey) || (localDedup.lastUnmarkedHabit7PmDate === todayKey);
+    // 3. Daily 7:00 PM (19:00) Unmarked Habits Alert (strictly once per day per device/account/native alarm)
+    if (!sentScheduledAlertThisPass && channels.habits !== false && currentHour >= 19) {
+        const habitSessionKey = `habits_7pm_${acctScope}_${todayKey}`;
+        const alreadySentHabitsToday = _fpSessionAlertsShown.has(habitSessionKey)
+            || (window.appState.lastUnmarkedHabit7PmDate === todayKey)
+            || (localDedup.lastUnmarkedHabit7PmDate === todayKey)
+            || (localDedup.habits7PmByAcct && localDedup.habits7PmByAcct[acctScope] === todayKey)
+            || (nativeHistory.habits7PmDate === todayKey);
         const uncheckedHabits = (window.appState.habits || []).filter(h => !(h.logs && h.logs[todayKey]));
         if (uncheckedHabits.length > 0 && !alreadySentHabitsToday) {
+            _fpSessionAlertsShown.add(habitSessionKey);
             window.appState.lastUnmarkedHabit7PmDate = todayKey;
             window.appState.lastHabitReminderAt = now;
-            fpWriteLocalAlertDedup({ lastUnmarkedHabit7PmDate: todayKey });
+            const nextHabitsByAcct = { ...(localDedup.habits7PmByAcct || {}), [acctScope]: todayKey };
+            fpWriteLocalAlertDedup({ lastUnmarkedHabit7PmDate: todayKey, habits7PmByAcct: nextHabitsByAcct });
             saveState(false, true);
             showNotification(
                 `7:00 PM Habit Check-In 🔥 (${uncheckedHabits.length} Unmarked)`,
@@ -809,6 +865,8 @@ function runScheduledNotificationChecks() {
                 "habit",
                 true
             );
+        } else if (alreadySentHabitsToday && window.appState.lastUnmarkedHabit7PmDate !== todayKey) {
+            window.appState.lastUnmarkedHabit7PmDate = todayKey;
         }
     }
 
@@ -1024,7 +1082,12 @@ function syncNativeBackgroundReminders() {
 window.syncNativeBackgroundReminders = syncNativeBackgroundReminders;
 
 document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
+    if (document.visibilityState === 'hidden') {
+        _fpLastHiddenAt = Date.now();
+    } else if (document.visibilityState === 'visible') {
+        if (_fpLastHiddenAt > 0 && (Date.now() - _fpLastHiddenAt) >= 60000) {
+            _fpSessionWaterBaselineAt = Date.now();
+        }
         runScheduledNotificationChecks();
     }
 });

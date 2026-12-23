@@ -671,9 +671,18 @@ function restoreAccountCloudState(localState, cloudState, isSameAccount = false)
     if (cloudState.solidTheme === 'profile' || cloudState._explicitProfileThemeChosen) {
         restored._explicitProfileThemeChosen = true;
     }
+    const alertTodayKey = typeof formatDateKey === 'function' ? formatDateKey(new Date()) : new Date().toISOString().slice(0, 10);
+    if (cloudState.lastUnmarkedHabit7PmDate === alertTodayKey || localState.lastUnmarkedHabit7PmDate === alertTodayKey) {
+        restored.lastUnmarkedHabit7PmDate = alertTodayKey;
+    } else if (isSameAccount && localState.lastUnmarkedHabit7PmDate) {
+        restored.lastUnmarkedHabit7PmDate = localState.lastUnmarkedHabit7PmDate;
+    }
+    if (cloudState.lastDueTaskMorningAlertDate === alertTodayKey || localState.lastDueTaskMorningAlertDate === alertTodayKey) {
+        restored.lastDueTaskMorningAlertDate = alertTodayKey;
+    } else if (isSameAccount && localState.lastDueTaskMorningAlertDate) {
+        restored.lastDueTaskMorningAlertDate = localState.lastDueTaskMorningAlertDate;
+    }
     if (isSameAccount) {
-        if (localState.lastUnmarkedHabit7PmDate) restored.lastUnmarkedHabit7PmDate = localState.lastUnmarkedHabit7PmDate;
-        if (localState.lastDueTaskMorningAlertDate) restored.lastDueTaskMorningAlertDate = localState.lastDueTaskMorningAlertDate;
         restored.lastWaterReminderAt = Math.max(Number(localState.lastWaterReminderAt || 0), Number(cloudState.lastWaterReminderAt || 0)) || Date.now();
     }
 

@@ -152,6 +152,15 @@ object OfflineSyncDeltaStore {
         prefs(context).edit().putLong(KEY_LAST_WATER_REMINDER_MS, nowMs).apply()
     }
 
+    fun getAlertHistoryJson(context: Context): String {
+        val p = prefs(context)
+        return JSONObject().apply {
+            put("tasks8AmDate", p.getString(KEY_LAST_TASKS_8AM_DATE, "") ?: "")
+            put("habits7PmDate", p.getString(KEY_LAST_HABITS_7PM_DATE, "") ?: "")
+            put("lastWaterMs", p.getLong(KEY_LAST_WATER_REMINDER_MS, 0L))
+        }.toString()
+    }
+
     fun getNextWaterScheduledMs(context: Context): Long {
         return prefs(context).getLong(KEY_NEXT_WATER_SCHEDULED_MS, 0L)
     }

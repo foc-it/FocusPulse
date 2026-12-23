@@ -218,6 +218,7 @@ function switchAppView(viewName, pushHistory = true, force = false, subRouteHint
     }
     if (viewName === 'focus') viewName = 'tasks';
     if (viewName === 'profile') viewName = 'account';
+    if (viewName === 'water' || viewName === 'hydration') viewName = 'plans';
 
     const getAppSectionElement = (v) => {
         if (v === 'home') return document.getElementById('view-section-home');
@@ -1115,7 +1116,9 @@ function renderDashboardNextHabitCard(animate = false) {
     }).join('');
 
     if (existingWidget && existingWidget.dataset.totalGlasses === String(totalGlasses)) {
-        box.onclick = () => switchAppView('water');
+        box.onclick = null;
+        box.setAttribute('data-fp-click', 'switchAppView');
+        box.setAttribute('data-fp-arg0', 'plans');
         const mlBadge = box.querySelector('[data-fp-water-ml]');
         const xEl = box.querySelector('[data-fp-water-x]');
         const yEl = box.querySelector('[data-fp-water-y]');
@@ -1143,7 +1146,9 @@ function renderDashboardNextHabitCard(animate = false) {
         return;
     }
 
-    box.onclick = () => switchAppView('water');
+    box.onclick = null;
+    box.setAttribute('data-fp-click', 'switchAppView');
+    box.setAttribute('data-fp-arg0', 'plans');
     box.innerHTML = `
         <div class="fp-dash-water-widget flex flex-col justify-between h-full min-h-0 gap-1.5" data-total-glasses="${totalGlasses}">
             <div class="flex items-center justify-between gap-1.5 min-w-0">

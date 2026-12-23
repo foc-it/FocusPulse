@@ -592,6 +592,9 @@ function bootApp() {
 
     try {
         loadState();
+        if (typeof window.fpResetSessionNotificationBaseline === 'function') {
+            window.fpResetSessionNotificationBaseline();
+        }
         if (typeof window.syncPendingAndroidWaterDrinks === 'function') {
             window.syncPendingAndroidWaterDrinks();
         }
@@ -663,6 +666,7 @@ function bootApp() {
     initOneMinuteStreakTracker();
 
     // Background 24h task history & hydration reminder sweep
+    window._fpBootReady = true;
     setInterval(() => {
         if (typeof runScheduledNotificationChecks === 'function') {
             runScheduledNotificationChecks();
