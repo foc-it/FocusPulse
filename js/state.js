@@ -1897,8 +1897,14 @@ window.fpRecordMutation = function fpRecordMutation(kind, recordId, dateKey = nu
         const st = window.appState;
         if (!eng || !st) return null;
         const deviceId = eng.getOrCreateDeviceId();
-        const now = Date.now();
+        let now = Date.now();
         eng.ensureWorkspaceSyncSchema(st, deviceId);
+        if (kind === 'prefs_update' && recordId) {
+            if (!st.prefMeta || typeof st.prefMeta !== 'object') st.prefMeta = {};
+            const metaKey = `${String(recordId)}UpdatedAt`;
+            now = Math.max(now, Number(st.prefMeta[metaKey] || 0) + 1, Number(st.updatedAt || 0) + 1);
+            st.prefMeta[metaKey] = now;
+        }
         if (payload && typeof payload === 'object') {
             payload.updatedAt = now;
             payload.lastModifiedDeviceId = deviceId;

@@ -391,6 +391,12 @@ function switchAppView(viewName, pushHistory = true, force = false, subRouteHint
                 renderCoursesSettingsManager();
             }
         }
+        if (!activeSecEl && secHome) {
+            viewName = 'home';
+            activeSecEl = secHome;
+            activeMainTab = 'home';
+            if (window.appState) window.appState.activeSection = 'home';
+        }
         if (activeSecEl) {
             activeSecEl.classList.remove('hidden');
             activeSecEl.classList.remove('section-entering', 'section-entering-left', 'section-entering-right');
@@ -1117,8 +1123,8 @@ function renderDashboardNextHabitCard(animate = false) {
 
     if (existingWidget && existingWidget.dataset.totalGlasses === String(totalGlasses)) {
         box.onclick = null;
-        box.setAttribute('data-fp-click', 'switchAppView');
-        box.setAttribute('data-fp-arg0', 'plans');
+        box.removeAttribute('data-fp-click');
+        box.removeAttribute('data-fp-arg0');
         const mlBadge = box.querySelector('[data-fp-water-ml]');
         const xEl = box.querySelector('[data-fp-water-x]');
         const yEl = box.querySelector('[data-fp-water-y]');
@@ -1147,8 +1153,8 @@ function renderDashboardNextHabitCard(animate = false) {
     }
 
     box.onclick = null;
-    box.setAttribute('data-fp-click', 'switchAppView');
-    box.setAttribute('data-fp-arg0', 'plans');
+    box.removeAttribute('data-fp-click');
+    box.removeAttribute('data-fp-arg0');
     box.innerHTML = `
         <div class="fp-dash-water-widget flex flex-col justify-between h-full min-h-0 gap-1.5" data-total-glasses="${totalGlasses}">
             <div class="flex items-center justify-between gap-1.5 min-w-0">
@@ -1159,9 +1165,9 @@ function renderDashboardNextHabitCard(animate = false) {
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <span data-fp-water-ml class="whitespace-nowrap text-[9.5px] font-bold px-1.5 py-0.5 rounded-full bg-white/50 dark:bg-white/10 tabular-nums" style="color:var(--v-fg2)">${intakeMl} / ${goalMl} ml</span>
-                    <span class="whitespace-nowrap text-[10px] font-bold flex items-center gap-1 shrink-0" style="color:var(--v-fg2)">
+                    <button type="button" data-fp-click="switchAppView" data-fp-arg0="plans" class="whitespace-nowrap text-[10px] font-bold flex items-center gap-1 shrink-0 hover:underline cursor-pointer" style="color:var(--v-fg2)">
                         <span>Hydration</span> <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
-                    </span>
+                    </button>
                 </div>
             </div>
 
@@ -3407,7 +3413,11 @@ window.recordHydrationIntakeEntry = recordHydrationIntakeEntry;
 function logWaterGlass() {
     const added = window.appState.glassSizeMl || 250;
     const goal = Number(window.appState.dailyWaterGoalMl || 2500);
-    window.appState.lastWaterReminderAt = Date.now();
+    if (typeof window.fpMarkWaterActivityNow === 'function') {
+        window.fpMarkWaterActivityNow();
+    } else {
+        window.appState.lastWaterReminderAt = Date.now();
+    }
     const total = recordHydrationIntakeEntry(added, 'glass');
     if (typeof window.playUiSound === 'function') {
         window.playUiSound('droplet');
@@ -3552,6 +3562,9 @@ function saveInlineWaterSettings(e) {
         window.appState.waterReminderIntervalMin = Math.max(5, Math.min(360, parseInt(intervalInput.value) || 90));
     }
     window.appState.lastWaterReminderAt = Date.now();
+    if (typeof window.fpMarkWaterActivityNow === 'function') {
+        window.fpMarkWaterActivityNow(window.appState.lastWaterReminderAt);
+    }
     toggleWaterInlineSettings(false);
     saveState();
     window.updateUI();
@@ -7676,6 +7689,9 @@ window.logCustomWaterMl = function(mlAmount) {
     const total = (typeof window.recordHydrationIntakeEntry === 'function')
         ? window.recordHydrationIntakeEntry(ml, 'quick_preset')
         : (Number(window.appState.waterIntakeMl || 0) + ml);
+    if (typeof window.fpMarkWaterActivityNow === 'function') {
+        window.fpMarkWaterActivityNow();
+    }
     if (typeof window.playUiSound === 'function') window.playUiSound('droplet');
     if (typeof saveState === 'function') saveState(false, false, 2000);
     if (typeof window.updateUI === 'function') window.updateUI();
@@ -7704,6 +7720,9 @@ window.completeWaterIntakeGoal = function() {
     const total = (typeof window.recordHydrationIntakeEntry === 'function')
         ? window.recordHydrationIntakeEntry(needed, 'complete_goal')
         : (prev + needed);
+    if (typeof window.fpMarkWaterActivityNow === 'function') {
+        window.fpMarkWaterActivityNow();
+    }
     if (typeof window.playUiSound === 'function') window.playUiSound('success');
     if (typeof notifyHabitTaskWaterActivity === 'function') {
         notifyHabitTaskWaterActivity(`Completed Water Goal (+${needed}ml)`, 2000);

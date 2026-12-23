@@ -454,6 +454,9 @@ function deliverNativeSystemNotification(title, message, type = 'info') {
     }
 }
 
+let _fpLastShownToastKey = '';
+let _fpLastShownToastAt = 0;
+
 function showNotification(title, message = '', type = 'info', sendBrowserPush = false, skipSound = false) {
     if (isOnboardingOrPrefsActive()) {
         return;
@@ -462,6 +465,13 @@ function showNotification(title, message = '', type = 'info', sendBrowserPush = 
         message = title;
         title = '';
     }
+    const toastKey = `${type}|${title}|${message}`;
+    const nowMs = Date.now();
+    if (toastKey && toastKey === _fpLastShownToastKey && (nowMs - _fpLastShownToastAt) < 3000) {
+        return;
+    }
+    _fpLastShownToastKey = toastKey;
+    _fpLastShownToastAt = nowMs;
 
     if (!skipSound) {
         playNotificationChime(type);
@@ -690,13 +700,24 @@ function fpWriteLocalAlertDedup(patch) {
 }
 function fpRecordNotificationPrefsMutation() {
     try {
-        if (typeof window.fpRecordMutation === 'function' && window.appState) {
+        if (!window.appState) return;
+        if (!window.appState.prefMeta || typeof window.appState.prefMeta !== 'object') {
+            window.appState.prefMeta = {};
+        }
+        const stamp = Math.max(
+            Date.now(),
+            Number(window.appState.prefMeta.notificationsUpdatedAt || 0) + 1,
+            Number(window.appState.updatedAt || 0) + 1
+        );
+        window.appState.prefMeta.notificationsUpdatedAt = stamp;
+        if (typeof window.fpRecordMutation === 'function') {
             window.fpRecordMutation('prefs_update', 'notifications', null, {
                 notificationsEnabled: window.appState.notificationsEnabled !== false,
                 notificationPreference: window.appState.notificationPreference || (window.appState.notificationsEnabled !== false ? 'enabled' : 'muted'),
                 waterRemindersEnabled: window.appState.waterRemindersEnabled !== false,
                 soundEnabled: window.appState.soundEnabled !== false,
                 inAppPopupsEnabled: window.appState.inAppPopupsEnabled !== false,
+                showStreak: window.appState.showStreak !== false,
                 notificationChannels: {
                     pomodoro: true,
                     tasks: true,
@@ -720,8 +741,19 @@ function fpResetSessionNotificationBaseline() {
     const now = Date.now();
     _fpSessionStartedAt = now;
     _fpSessionWaterBaselineAt = now;
+    _fpLastScheduledNotifRunMs = 0;
 }
 window.fpResetSessionNotificationBaseline = fpResetSessionNotificationBaseline;
+
+function fpMarkWaterActivityNow(tsMs = Date.now()) {
+    const now = Number(tsMs) > 0 ? Number(tsMs) : Date.now();
+    _fpSessionWaterBaselineAt = Math.max(_fpSessionWaterBaselineAt, now);
+    if (window.appState) {
+        window.appState.lastWaterReminderAt = Math.max(Number(window.appState.lastWaterReminderAt || 0), now);
+    }
+    fpWriteLocalAlertDedup({ lastWaterReminderAt: Math.max(Number(fpReadLocalAlertDedup().lastWaterReminderAt || 0), now) });
+}
+window.fpMarkWaterActivityNow = fpMarkWaterActivityNow;
 
 function fpReadNativeAndroidAlertHistory() {
     try {
@@ -785,9 +817,9 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 1. Water / Hydration Reminder (in-session interval only; never fire stale reminders immediately at app open)
+    // 1. Water / Hydration Reminder (strictly once per configured interval; never fires early at app open)
     if (window.appState.waterRemindersEnabled !== false && channels.hydration !== false) {
-        const intervalMin = Math.max(15, Number(window.appState.waterReminderIntervalMin) || 90);
+        const intervalMin = Math.max(5, Number(window.appState.waterReminderIntervalMin) || 90);
         const sessionFloor = Math.max(_fpSessionStartedAt, _fpSessionWaterBaselineAt);
         const recordedWaterMs = Math.max(
             Number(window.appState.lastWaterReminderAt || 0),
@@ -815,8 +847,8 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 2. Daily 8:00 AM Due Tasks Alert (strictly once per day per device/account/native alarm)
-    if (!sentScheduledAlertThisPass && channels.tasks !== false && currentHour >= 8) {
+    // 2. Daily 8:00 AM Due Tasks Alert (strictly once per day at 8 AM hour)
+    if (!sentScheduledAlertThisPass && channels.tasks !== false && currentHour === 8) {
         const taskSessionKey = `tasks_8am_${acctScope}_${todayKey}`;
         const alreadySentTasksToday = _fpSessionAlertsShown.has(taskSessionKey)
             || (window.appState.lastDueTaskMorningAlertDate === todayKey)
@@ -843,8 +875,8 @@ function runScheduledNotificationChecks() {
         }
     }
 
-    // 3. Daily 7:00 PM (19:00) Unmarked Habits Alert (strictly once per day per device/account/native alarm)
-    if (!sentScheduledAlertThisPass && channels.habits !== false && currentHour >= 19) {
+    // 3. Daily 7:00 PM (19:00) Unmarked Habits Alert (strictly once per day at 7 PM hour)
+    if (!sentScheduledAlertThisPass && channels.habits !== false && currentHour === 19) {
         const habitSessionKey = `habits_7pm_${acctScope}_${todayKey}`;
         const alreadySentHabitsToday = _fpSessionAlertsShown.has(habitSessionKey)
             || (window.appState.lastUnmarkedHabit7PmDate === todayKey)
@@ -880,6 +912,7 @@ function runScheduledNotificationChecks() {
 
 function showBottomInfoSnackbar(message, durationMs = 4500) {
     try {
+        if (window.appState && window.appState.inAppPopupsEnabled === false) return;
         const container = document.getElementById('toast-container');
         if (container) {
             showNotification('', message, 'water', false, true);
@@ -940,6 +973,7 @@ function applyLoggedDrinkMl(addedMl, fromBackground = false, opts = {}) {
 
     window.appState.lastWaterReminderAt = Math.max(Number(window.appState.lastWaterReminderAt || 0), createdAtMs);
     fpWriteLocalAlertDedup({ lastWaterReminderAt: window.appState.lastWaterReminderAt });
+    _fpSessionWaterBaselineAt = Math.max(_fpSessionWaterBaselineAt, createdAtMs);
 
     let totalToday = Number(window.appState.waterIntakeMl || 0);
     if (typeof window.recordHydrationIntakeEntry === 'function') {
@@ -1156,6 +1190,13 @@ function updateNotificationSettingsUI() {
     if (pagePopupToggle) pagePopupToggle.checked = window.appState.inAppPopupsEnabled !== false;
     const modalPopupToggle = document.getElementById('modal-popup-toggle-input');
     if (modalPopupToggle) modalPopupToggle.checked = window.appState.inAppPopupsEnabled !== false;
+    const pageStreakToggle = document.getElementById('page-streak-toggle-input');
+    if (pageStreakToggle) pageStreakToggle.checked = window.appState.showStreak !== false;
+    const streakToggle = document.getElementById('streak-toggle-input');
+    if (streakToggle) streakToggle.checked = window.appState.showStreak !== false;
+    if (typeof toggleStreakBadgeVisibility === 'function') {
+        toggleStreakBadgeVisibility(window.appState.showStreak !== false);
+    }
 
     const perm = getSystemNotificationPermissionState();
     const isNotifEnabled = perm === 'granted' && window.appState.notificationsEnabled !== false;

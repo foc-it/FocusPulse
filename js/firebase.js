@@ -683,6 +683,20 @@ function restoreAccountCloudState(localState, cloudState, isSameAccount = false)
         restored.lastDueTaskMorningAlertDate = localState.lastDueTaskMorningAlertDate;
     }
     if (isSameAccount) {
+        const localNotifTs = Number(localState.prefMeta?.notificationsUpdatedAt || 0);
+        const cloudNotifTs = Number(cloudState.prefMeta?.notificationsUpdatedAt || 0);
+        if (localNotifTs > cloudNotifTs) {
+            if (typeof localState.notificationsEnabled === 'boolean') restored.notificationsEnabled = localState.notificationsEnabled;
+            if (localState.notificationPreference) restored.notificationPreference = localState.notificationPreference;
+            if (typeof localState.soundEnabled === 'boolean') restored.soundEnabled = localState.soundEnabled;
+            if (typeof localState.inAppPopupsEnabled === 'boolean') restored.inAppPopupsEnabled = localState.inAppPopupsEnabled;
+            if (typeof localState.waterRemindersEnabled === 'boolean') restored.waterRemindersEnabled = localState.waterRemindersEnabled;
+            if (typeof localState.showStreak === 'boolean') restored.showStreak = localState.showStreak;
+            if (localState.notificationChannels && typeof localState.notificationChannels === 'object') {
+                restored.notificationChannels = { ...(restored.notificationChannels || {}), ...localState.notificationChannels };
+            }
+            restored.prefMeta = { ...(restored.prefMeta || {}), notificationsUpdatedAt: localNotifTs };
+        }
         restored.lastWaterReminderAt = Math.max(Number(localState.lastWaterReminderAt || 0), Number(cloudState.lastWaterReminderAt || 0)) || Date.now();
     }
 
@@ -2733,7 +2747,7 @@ document.addEventListener('visibilitychange', () => {
             performSilentSync(false, { reason: 'visibility_hidden' }).catch(() => {});
         }
     } else if (document.visibilityState === 'visible') {
-        performSilentSync(false, { reason: 'visibility_visible', showLoadedChime: true }).catch(() => {});
+        performSilentSync(false, { reason: 'visibility_visible', showLoadedChime: false }).catch(() => {});
     }
 });
 

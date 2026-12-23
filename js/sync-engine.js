@@ -330,7 +330,7 @@
         PREF_GROUPS.forEach((grp) => {
             const key = `${grp}UpdatedAt`;
             if (typeof st.prefMeta[key] !== 'number') {
-                st.prefMeta[key] = fallbackTs;
+                st.prefMeta[key] = 0;
             }
         });
 
@@ -930,10 +930,16 @@
                 const group = String(op.recordId || '');
                 const patch = op.payload || {};
                 const metaKey = `${group}UpdatedAt`;
+                const revKey = `${group}ServerRev`;
                 const curTs = Number(baseState.prefMeta?.[metaKey] || 0);
-                if (ts >= curTs) {
+                const curRev = Number(baseState.prefMeta?.[revKey] || 0);
+                const opRev = Number(op.revBase || 0);
+                if (ts >= curTs || opRev >= curRev) {
                     if (!baseState.prefMeta) baseState.prefMeta = {};
-                    baseState.prefMeta[metaKey] = ts;
+                    baseState.prefMeta[metaKey] = Math.max(ts, curTs + 1);
+                    if (typeof nextRev === 'number' && nextRev > 0) {
+                        baseState.prefMeta[revKey] = nextRev;
+                    }
                     if (group === 'profile') {
                         if (patch.user) baseState.user = { ...(baseState.user || {}), ...patch.user };
                         if (Array.isArray(patch.recentUploadedAvatars)) {
@@ -1043,7 +1049,7 @@
                     'hasCompletedOnboarding', 'onboardingStep', 'onboardingSummary', 'isStudying',
                     'dailyWaterGoalMl', 'glassSizeMl', 'waterReminderIntervalMin', 'waterRemindersEnabled',
                     'studyPlanEnabled', 'scheduledRestDays', 'soundEnabled', 'inAppPopupsEnabled',
-                    'notificationsEnabled', 'notificationPreference'
+                    'notificationsEnabled', 'notificationPreference', 'showStreak'
                 ].forEach((k) => {
                     if (snapSource[k] !== undefined) base[k] = deepClone(snapSource[k]);
                 });

@@ -923,8 +923,15 @@ function restoreMissedStreak() {
 
 
 function toggleStreakFeature(checkbox) {
-    window.appState.showStreak = checkbox.checked;
-    toggleStreakBadgeVisibility(checkbox.checked);
+    if (!window.appState) return;
+    window.appState.showStreak = Boolean(checkbox && checkbox.checked);
+    toggleStreakBadgeVisibility(window.appState.showStreak);
+    if (typeof window.fpRecordNotificationPrefsMutation === 'function') {
+        window.fpRecordNotificationPrefsMutation();
+    }
+    if (typeof updateNotificationSettingsUI === 'function') {
+        updateNotificationSettingsUI();
+    }
     saveState();
 }
 
