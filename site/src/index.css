@@ -24,6 +24,14 @@
   html {
     scroll-behavior: smooth;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-display {

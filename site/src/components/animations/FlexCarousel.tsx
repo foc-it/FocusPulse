@@ -182,7 +182,7 @@ export function FlexCarousel({
 
       <motion.div
         ref={trackRef}
-        className="flex-carousel-track flex items-stretch overflow-x-auto pb-3 scroll-smooth cursor-grab active:cursor-grabbing"
+        className="flex-carousel-track flex w-full max-w-full min-w-0 items-stretch overflow-x-auto overscroll-x-contain pb-3 scroll-smooth cursor-grab active:cursor-grabbing"
         style={{ gap: `${gap}px` }}
                 onDragStart={() => setIsDragging(true)}
         onDragEnd={(_, info) => {

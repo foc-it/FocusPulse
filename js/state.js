@@ -607,9 +607,97 @@ function getResolvedThemePalette(themeObj) {
 }
 window.getResolvedThemePalette = getResolvedThemePalette;
 
-// Analyze avatar colors via offscreen canvas and populate the "Profile Based" preset without changing user's active theme
+function fpGetAvatarPaletteSig(url) {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    return `${s.length}_${(h >>> 0).toString(36)}`;
+}
+window.fpGetAvatarPaletteSig = fpGetAvatarPaletteSig;
+
+let _fpAvatarAnalyzeSeq = 0;
+
+function fpApplyComputedProfilePalette(palette, shouldPersist) {
+    if (!palette || !window.appState) return palette;
+    window.appState.profileThemePalette = palette;
+    if (window.appState.solidTheme === 'profile') {
+        window.appState._explicitProfileThemeChosen = true;
+        window.appState.accentColor = palette.accent;
+        if (typeof applyThemeVariables === 'function') applyThemeVariables();
+    }
+    if (typeof renderThemePalettes === 'function') {
+        renderThemePalettes();
+    }
+    if (shouldPersist || window.appState.solidTheme === 'profile') {
+        if (typeof window.fpRecordAppearancePrefsMutation === 'function') {
+            window.fpRecordAppearancePrefsMutation();
+        }
+        if (typeof saveState === 'function') {
+            saveState(false, !window.appState.userType);
+        }
+    }
+    return palette;
+}
+
+// Analyze avatar colors via SVG stops or offscreen canvas and populate the "Profile Based" preset without changing user's active theme unless Profile Based is active
 window.analyzeAvatarPaletteFromUrl = function(avatarUrl, shouldPersist = true) {
     if (!avatarUrl || typeof document === 'undefined') return Promise.resolve(null);
+    const seq = ++_fpAvatarAnalyzeSeq;
+    const avatarSig = fpGetAvatarPaletteSig(avatarUrl);
+    const isStale = () => seq !== _fpAvatarAnalyzeSeq || (window.appState?.user?.avatarDataUrl && window.appState.user.avatarDataUrl !== avatarUrl);
+
+    // Preset gradient SVG avatars declare explicit gradient stop colors — read them directly so emoji overlay colors don't hijack the theme
+    try {
+        if (String(avatarUrl).startsWith('data:image/svg+xml')) {
+            const decoded = decodeURIComponent(String(avatarUrl));
+            const stops = [...decoded.matchAll(/stop-color\s*=\s*["'](#[0-9a-fA-F]{3,6})["']/gi)].map(m => m[1]);
+            if (stops.length > 0) {
+                const normalizeHex = hex => {
+                    const c = hex.replace('#', '').trim();
+                    return c.length === 3 ? `#${c[0]}${c[0]}${c[1]}${c[1]}${c[2]}${c[2]}` : `#${c}`;
+                };
+                const primaryStop = normalizeHex(stops[0]);
+                const r = parseInt(primaryStop.slice(1, 3), 16);
+                const g = parseInt(primaryStop.slice(3, 5), 16);
+                const b = parseInt(primaryStop.slice(5, 7), 16);
+                const [h, s, l] = rgbToHslNormalized(r, g, b);
+                const isNeutral = s < 0.14;
+                const accentHex = isNeutral
+                    ? (l < 0.35 ? '#64748b' : primaryStop)
+                    : hslToHex(h, Math.max(0.58, Math.min(0.88, s)), Math.max(0.46, Math.min(0.62, l)));
+                const secStop = stops[1] ? normalizeHex(stops[1]) : '';
+                let secondaryHex = getCompanionSecondaryColor(accentHex);
+                if (secStop && secStop.toLowerCase() !== primaryStop.toLowerCase()) {
+                    const sr = parseInt(secStop.slice(1, 3), 16);
+                    const sg = parseInt(secStop.slice(3, 5), 16);
+                    const sb = parseInt(secStop.slice(5, 7), 16);
+                    const [sh, ss, sl] = rgbToHslNormalized(sr, sg, sb);
+                    if (ss >= 0.18) {
+                        secondaryHex = hslToHex(sh, Math.max(0.56, Math.min(0.86, ss)), Math.max(0.50, Math.min(0.66, sl)));
+                    }
+                }
+                const svgPalette = {
+                    bg: hslToHex(h, isNeutral ? 0.16 : 0.38, 0.06),
+                    cardBg: hslToHex(h, isNeutral ? 0.16 : 0.36, 0.11),
+                    lightBg: hslToHex(h, isNeutral ? 0.18 : 0.44, 0.96),
+                    lightCard: '#ffffff',
+                    accent: accentHex,
+                    secondary: secondaryHex,
+                    sourceAvatarSig: avatarSig,
+                    analyzedAt: Date.now()
+                };
+                if (!isStale()) {
+                    fpApplyComputedProfilePalette(svgPalette, shouldPersist);
+                }
+                return Promise.resolve(svgPalette);
+            }
+        }
+    } catch (_) {}
+
     return new Promise((resolve) => {
         try {
             const img = new Image();
@@ -617,6 +705,7 @@ window.analyzeAvatarPaletteFromUrl = function(avatarUrl, shouldPersist = true) {
                 img.crossOrigin = 'anonymous';
             }
             img.onload = () => {
+                if (isStale()) { resolve(null); return; }
                 try {
                     const size = 32;
                     const canvas = document.createElement('canvas');
@@ -627,8 +716,8 @@ window.analyzeAvatarPaletteFromUrl = function(avatarUrl, shouldPersist = true) {
                     ctx.drawImage(img, 0, 0, size, size);
                     const data = ctx.getImageData(0, 0, size, size).data;
 
-                    // 24 hue buckets to find dominant & secondary avatar hues
-                    const buckets = Array.from({ length: 24 }, () => ({ score: 0, r: 0, g: 0, b: 0, w: 0 }));
+                    // 24 hue buckets weighted by pixel area & balanced chroma so rich dark blues aren't overwhelmed by tiny warm accents
+                    const buckets = Array.from({ length: 24 }, () => ({ score: 0, r: 0, g: 0, b: 0, w: 0, count: 0 }));
                     let totR = 0, totG = 0, totB = 0, totCnt = 0;
 
                     for (let i = 0; i < data.length; i += 4) {
@@ -637,14 +726,16 @@ window.analyzeAvatarPaletteFromUrl = function(avatarUrl, shouldPersist = true) {
                         const r = data[i], g = data[i + 1], b = data[i + 2];
                         totR += r; totG += g; totB += b; totCnt++;
                         const [h, s, l] = rgbToHslNormalized(r, g, b);
-                        if (l < 0.08 || l > 0.94) continue;
-                        const weight = (0.25 + s * 2.2) * (1 - Math.abs(l - 0.52));
+                        if (l < 0.03 || l > 0.95 || s < 0.08) continue;
+                        const lumFactor = 1 - 0.42 * Math.abs(l - 0.42);
+                        const weight = (0.45 + s * 1.55) * Math.max(0.25, lumFactor);
                         const bi = Math.floor(h * 24) % 24;
                         buckets[bi].score += weight;
                         buckets[bi].r += r * weight;
                         buckets[bi].g += g * weight;
                         buckets[bi].b += b * weight;
                         buckets[bi].w += weight;
+                        buckets[bi].count++;
                     }
 
                     let bestIdx = -1;
@@ -665,11 +756,11 @@ window.analyzeAvatarPaletteFromUrl = function(avatarUrl, shouldPersist = true) {
                         const avgB = Math.round(bk.b / bk.w);
                         const [h, s, l] = rgbToHslNormalized(avgR, avgG, avgB);
                         accentHue = h;
-                        accentHex = hslToHex(h, Math.max(0.58, Math.min(0.88, s)), Math.max(0.48, Math.min(0.64, l)));
+                        accentHex = hslToHex(h, Math.max(0.56, Math.min(0.88, s)), Math.max(0.46, Math.min(0.62, l)));
                     } else if (totCnt > 0) {
                         const [h, s, l] = rgbToHslNormalized(totR / totCnt, totG / totCnt, totB / totCnt);
                         accentHue = h;
-                        accentHex = hslToHex(h, Math.max(0.52, s), Math.max(0.48, Math.min(0.64, l)));
+                        accentHex = hslToHex(h, Math.max(0.48, s), Math.max(0.46, Math.min(0.62, l)));
                     }
 
                     // Find a distinct secondary hue (>= 3 buckets away) or harmonious companion
@@ -683,10 +774,10 @@ window.analyzeAvatarPaletteFromUrl = function(avatarUrl, shouldPersist = true) {
                         }
                     }
                     let secondaryHex = '';
-                    if (secIdx >= 0 && buckets[secIdx].w > 0 && secScore >= bestScore * 0.12) {
+                    if (secIdx >= 0 && buckets[secIdx].w > 0 && secScore >= bestScore * 0.14) {
                         const sb = buckets[secIdx];
                         const [sh, ss, sl] = rgbToHslNormalized(sb.r / sb.w, sb.g / sb.w, sb.b / sb.w);
-                        secondaryHex = hslToHex(sh, Math.max(0.58, Math.min(0.88, ss)), Math.max(0.54, Math.min(0.68, sl)));
+                        secondaryHex = hslToHex(sh, Math.max(0.56, Math.min(0.86, ss)), Math.max(0.52, Math.min(0.66, sl)));
                     } else {
                         secondaryHex = getCompanionSecondaryColor(accentHex);
                     }
@@ -698,22 +789,12 @@ window.analyzeAvatarPaletteFromUrl = function(avatarUrl, shouldPersist = true) {
                         lightCard: '#ffffff',
                         accent: accentHex,
                         secondary: secondaryHex,
+                        sourceAvatarSig: avatarSig,
                         analyzedAt: Date.now()
                     };
 
-                    if (window.appState) {
-                        window.appState.profileThemePalette = palette;
-                        // Never auto-switch active theme unless user has explicitly chosen Profile Based
-                        if (window.appState.solidTheme === 'profile' && window.appState._explicitProfileThemeChosen) {
-                            window.appState.accentColor = palette.accent;
-                            if (typeof applyThemeVariables === 'function') applyThemeVariables();
-                        }
-                        if (typeof renderThemePalettes === 'function') {
-                            renderThemePalettes();
-                        }
-                        if (shouldPersist && typeof saveState === 'function') {
-                            saveState(false, !window.appState.userType);
-                        }
+                    if (!isStale()) {
+                        fpApplyComputedProfilePalette(palette, shouldPersist);
                     }
                     resolve(palette);
                 } catch (e) {
@@ -798,7 +879,18 @@ window.setProfileAvatar = function(dataUrl, silent = false, isUpload = false) {
         recordRecentUploadedAvatar(dataUrl);
     }
     if (dataUrl && typeof window.analyzeAvatarPaletteFromUrl === 'function') {
-        window.analyzeAvatarPaletteFromUrl(dataUrl, false);
+        window._fpPendingPaletteExtraction = window.analyzeAvatarPaletteFromUrl(dataUrl, true);
+    } else if (!dataUrl) {
+        window._fpPendingPaletteExtraction = null;
+        window.appState.profileThemePalette = null;
+        if (window.appState.solidTheme === 'profile') {
+            window.appState.accentColor = '#6366f1';
+            if (typeof applyThemeVariables === 'function') applyThemeVariables();
+        }
+        if (typeof window.fpRecordAppearancePrefsMutation === 'function') {
+            window.fpRecordAppearancePrefsMutation();
+        }
+        if (typeof renderThemePalettes === 'function') renderThemePalettes();
     }
     try {
         if (dataUrl) {
@@ -839,10 +931,24 @@ window.setProfileAvatar = function(dataUrl, silent = false, isUpload = false) {
         }
     } catch(e) {}
 
-    saveState(true);
-    if (typeof window.firebaseUpdateProfileAvatar === 'function') {
-        window.firebaseUpdateProfileAvatar(dataUrl || '');
-    }
+    const flushCloudProfileSave = async () => {
+        try {
+            if (window._fpPendingPaletteExtraction) {
+                await Promise.race([
+                    window._fpPendingPaletteExtraction,
+                    new Promise(r => setTimeout(r, 350))
+                ]);
+            }
+        } catch (_) {}
+        if (window.appState.user?.avatarDataUrl && typeof window.fpRecordAppearancePrefsMutation === 'function') {
+            window.fpRecordAppearancePrefsMutation();
+        }
+        saveState(true);
+        if (typeof window.firebaseUpdateProfileAvatar === 'function') {
+            window.firebaseUpdateProfileAvatar(dataUrl || '');
+        }
+    };
+    flushCloudProfileSave();
     if (typeof window.updateUI === 'function') {
         window.updateUI();
     }

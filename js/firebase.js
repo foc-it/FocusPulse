@@ -815,6 +815,14 @@ window.firebaseUpdateProfileName = async (newName, newSubjects) => {
 };
 
 window.firebaseUpdateProfileAvatar = async (avatarDataUrl) => {
+    if (window._fpPendingPaletteExtraction) {
+        try {
+            await Promise.race([
+                window._fpPendingPaletteExtraction,
+                new Promise(r => setTimeout(r, 350))
+            ]);
+        } catch (_) {}
+    }
     if (window.appState) {
         window.appState.updatedAt = Date.now();
         window.appState.userPrefsUpdatedAt = window.appState.updatedAt;
@@ -823,6 +831,9 @@ window.firebaseUpdateProfileAvatar = async (avatarDataUrl) => {
                 user: window.appState.user,
                 recentUploadedAvatars: Array.isArray(window.appState.recentUploadedAvatars) ? window.appState.recentUploadedAvatars.slice(0, 6) : []
             });
+        }
+        if (typeof window.fpRecordAppearancePrefsMutation === 'function') {
+            window.fpRecordAppearancePrefsMutation();
         }
     }
     await window.firebaseSyncToCloud(window.appState);
@@ -1123,7 +1134,11 @@ async function applyAuthenticatedUserSession(userObj, intentMeta = null) {
     }
 
     if (window.appState.user?.avatarDataUrl && typeof window.analyzeAvatarPaletteFromUrl === 'function') {
-        window.analyzeAvatarPaletteFromUrl(window.appState.user.avatarDataUrl, false);
+        const avSig = typeof window.fpGetAvatarPaletteSig === 'function' ? window.fpGetAvatarPaletteSig(window.appState.user.avatarDataUrl) : '';
+        const palMatches = Boolean(window.appState.profileThemePalette && (!avSig || window.appState.profileThemePalette.sourceAvatarSig === avSig));
+        if (!palMatches) {
+            window.analyzeAvatarPaletteFromUrl(window.appState.user.avatarDataUrl, window.appState.solidTheme === 'profile');
+        }
     }
 
     // Save account to device list
@@ -1159,6 +1174,13 @@ async function applyAuthenticatedUserSession(userObj, intentMeta = null) {
 
     if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true, true);
     if (typeof applyThemeVariables === 'function') applyThemeVariables();
+    if (window.appState?.user?.avatarDataUrl && typeof window.analyzeAvatarPaletteFromUrl === 'function') {
+        const avSig = typeof window.fpGetAvatarPaletteSig === 'function' ? window.fpGetAvatarPaletteSig(window.appState.user.avatarDataUrl) : '';
+        const palMatches = Boolean(window.appState.profileThemePalette && (!avSig || window.appState.profileThemePalette.sourceAvatarSig === avSig));
+        if (!palMatches) {
+            window.analyzeAvatarPaletteFromUrl(window.appState.user.avatarDataUrl, window.appState.solidTheme === 'profile');
+        }
+    }
 
     const canImmediatePush = !cloudFetchFailed && (!cloudDoc || Boolean(wasGuestWithData) || Boolean(shouldRunTransactionalReconcile));
     const shouldPreserveTs = cloudFetchFailed || Boolean(!shouldRunTransactionalReconcile && cloudDoc && cloudDoc.focuspulse_data && !isNewSignup && !wasGuestWithData);
@@ -1391,10 +1413,6 @@ window.firebaseLoginGoogle = async () => {
 window.firebaseLoginEmail = async (emailArg, passArg, fromOnboarding = false) => {
     const email = (emailArg !== undefined ? emailArg : (document.getElementById('ob-signin-email')?.value || document.getElementById('auth-email-input')?.value || '')).trim();
     const pass = passArg !== undefined ? passArg : (document.getElementById('ob-signin-password')?.value || document.getElementById('auth-password-input')?.value || '');
-    if (!name) {
-        showError("Please enter your name.");
-        return false;
-    }
     if (!email || !pass) {
         showError("Please enter both your email address and password.");
         return false;
@@ -1598,6 +1616,13 @@ window.firebaseLoginEmail = async (emailArg, passArg, fromOnboarding = false) =>
     // Apply restored user theme, glass, greeting & UI without overwriting cloud timestamp
     if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true, true);
     if (typeof applyThemeVariables === 'function') applyThemeVariables();
+    if (window.appState?.user?.avatarDataUrl && typeof window.analyzeAvatarPaletteFromUrl === 'function') {
+        const avSig = typeof window.fpGetAvatarPaletteSig === 'function' ? window.fpGetAvatarPaletteSig(window.appState.user.avatarDataUrl) : '';
+        const palMatches = Boolean(window.appState.profileThemePalette && (!avSig || window.appState.profileThemePalette.sourceAvatarSig === avSig));
+        if (!palMatches) {
+            window.analyzeAvatarPaletteFromUrl(window.appState.user.avatarDataUrl, window.appState.solidTheme === 'profile');
+        }
+    }
 
     window.appState.lastLoginMethod = 'email';
     window.snapshotLastAccountSummary(window.appState, 'email');
@@ -2246,6 +2271,13 @@ function applyRemoteWorkspaceState(remoteState, remoteUpdatedAt, remoteMetaDoc =
     }
     if (typeof applyLiquidGlass === 'function') applyLiquidGlass(window.appState.liquidEffect === true, true);
     if (typeof applyThemeVariables === 'function') applyThemeVariables();
+    if (window.appState?.user?.avatarDataUrl && typeof window.analyzeAvatarPaletteFromUrl === 'function') {
+        const avSig = typeof window.fpGetAvatarPaletteSig === 'function' ? window.fpGetAvatarPaletteSig(window.appState.user.avatarDataUrl) : '';
+        const palMatches = Boolean(window.appState.profileThemePalette && (!avSig || window.appState.profileThemePalette.sourceAvatarSig === avSig));
+        if (!palMatches) {
+            window.analyzeAvatarPaletteFromUrl(window.appState.user.avatarDataUrl, window.appState.solidTheme === 'profile');
+        }
+    }
     if (typeof updateReturningUserHomeGreeting === 'function') updateReturningUserHomeGreeting();
     if (typeof updateOnboardingAccountStatusUI === 'function') updateOnboardingAccountStatusUI();
     if (typeof window.updateUI === 'function') window.updateUI();

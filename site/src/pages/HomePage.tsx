@@ -40,7 +40,7 @@ export function HomePage({ theme }: HomePageProps) {
       <Hero searchQuery={searchQuery} onSearchChange={setSearchQuery} />
 
       <AnimatedContent distance={100} direction="vertical" duration={0.8} ease="power3.out" blur={0} stagger={0.08} threshold={0.1}>
-        <section className="mx-auto max-w-6xl px-4 pb-6" aria-label="Interactive UI highlights">
+        <section className="mx-auto w-full max-w-6xl min-w-0 px-4 pb-6" aria-label="Interactive UI highlights">
           <FlexCarousel
             items={carouselItems}
             preset="liquid"

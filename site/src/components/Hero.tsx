@@ -143,7 +143,7 @@ export function Hero({ searchQuery, onSearchChange }: HeroProps) {
             />
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
             <a
               href="./Dashboard/"
               className="inline-flex h-11 items-center gap-1.5 rounded-full border border-indigo-500/35 bg-white/80 px-4 text-xs font-semibold text-indigo-700 transition hover:border-indigo-500/60 hover:bg-indigo-500/10 dark:border-white/15 dark:bg-white/[0.06] dark:text-indigo-200"

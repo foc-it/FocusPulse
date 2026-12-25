@@ -71,12 +71,11 @@ export function DownloadBanner() {
   ];
 
   return (
-    <section id="downloads" className="mx-auto max-w-6xl px-4 pt-12 pb-2" aria-labelledby="download-banner-heading">
+    <section id="downloads" className="mx-auto w-full max-w-6xl min-w-0 px-4 pt-12 pb-2" aria-labelledby="download-banner-heading">
       <div className="relative overflow-visible rounded-3xl border border-indigo-500/25 bg-gradient-to-br from-[#14172b] via-[#111324] to-[#0b0d17] p-7 text-slate-100 shadow-xl sm:p-10">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/15 blur-3xl"
-        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
+          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/15 blur-3xl" />
+        </div>
 
         <div className="relative z-10">
           <span className="inline-flex items-center rounded-full border border-indigo-400/30 bg-indigo-500/15 px-3 py-1 text-xs font-medium text-indigo-300">
@@ -119,7 +118,7 @@ export function DownloadBanner() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.18 }}
-                    className="absolute left-0 top-12 z-30 w-64 overflow-hidden rounded-2xl border border-indigo-500/30 bg-[#161928]/95 p-1.5 shadow-2xl backdrop-blur-xl"
+                    className="absolute left-0 top-12 z-30 w-64 max-w-[calc(100vw-3rem)] overflow-hidden rounded-2xl border border-indigo-500/30 bg-[#161928]/95 p-1.5 shadow-2xl backdrop-blur-xl"
                   >
                     <button
                       type="button"

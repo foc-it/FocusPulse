@@ -1266,12 +1266,14 @@ function setSolidTheme(themeId) {
         window.appState.theme = 'dark';
     }
 
-    // Automatically apply the theme's signature accent color when selecting a theme preset
+    const curAvatar = window.appState.user?.avatarDataUrl || '';
+    const curSig = typeof window.fpGetAvatarPaletteSig === 'function' ? window.fpGetAvatarPaletteSig(curAvatar) : '';
+    const paletteMatchesAvatar = Boolean(
+        window.appState.profileThemePalette &&
+        (!curAvatar || !curSig || window.appState.profileThemePalette.sourceAvatarSig === curSig)
+    );
     const rawFound = FP_THEMES.find(t => t.id === themeId);
     const found = (typeof getResolvedThemePalette === 'function') ? getResolvedThemePalette(rawFound) : rawFound;
-    if (themeId === 'profile' && (!window.appState.profileThemePalette) && window.appState.user?.avatarDataUrl && typeof window.analyzeAvatarPaletteFromUrl === 'function') {
-        window.analyzeAvatarPaletteFromUrl(window.appState.user.avatarDataUrl, true);
-    }
     if (found && found.accent) {
         window.appState.accentColor = found.accent;
     }
@@ -1280,6 +1282,15 @@ function setSolidTheme(themeId) {
     applyLiquidGlass(Boolean(window.appState.liquidEffect), true);
     applyThemeVariables();
     fpRecordAppearancePrefsMutation();
+    if (themeId === 'profile' && curAvatar && !paletteMatchesAvatar && typeof window.analyzeAvatarPaletteFromUrl === 'function') {
+        // Re-extract palette for the current avatar and re-record appearance mutation so cloud sync never restores an older avatar's palette
+        window.analyzeAvatarPaletteFromUrl(curAvatar, true).then(() => {
+            if (window.appState?.solidTheme === 'profile') {
+                fpRecordAppearancePrefsMutation();
+                saveState(true);
+            }
+        }).catch(() => {});
+    }
     saveState();
     renderThemePalettes();
     const label = found ? found.name : 'Theme';
@@ -5688,8 +5699,13 @@ window.BenchoAuthModal = {
         }
 
         if (this.activeTab === 'signup') {
+            if (!name) {
+                showError("Please enter your name.");
+                document.getElementById('auth-name-input')?.focus();
+                return;
+            }
             if (typeof window.firebaseSignupEmail === 'function') {
-                await window.firebaseSignupEmail(name || 'Scholar', email, pass, false);
+                await window.firebaseSignupEmail(name, email, pass, false);
             }
         } else {
             if (typeof window.firebaseLoginEmail === 'function') {

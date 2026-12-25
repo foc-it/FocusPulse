@@ -72,7 +72,7 @@ export function KioskBoard() {
   };
 
   return (
-    <section id="board" className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="board-heading">
+    <section id="board" className="mx-auto w-full max-w-6xl min-w-0 overflow-x-clip px-4 py-12" aria-labelledby="board-heading">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h2 id="board-heading" className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
@@ -152,14 +152,14 @@ export function KioskBoard() {
                 density === 'compact' ? 'px-4 py-3' : 'px-5 py-4.5'
               )}
             >
-              <div className="flex items-center gap-3.5">
+              <div className="flex min-w-0 items-center gap-3.5">
                 <span
                   aria-hidden="true"
-                  className="cursor-grab text-slate-400 hover:text-indigo-500 active:cursor-grabbing"
+                  className="shrink-0 cursor-grab text-slate-400 hover:text-indigo-500 active:cursor-grabbing"
                 >
                   <GripVertical className="h-4 w-4" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
                     {widget.title}
                   </h3>
@@ -209,7 +209,7 @@ export function KioskBoard() {
             transition={{ type: 'spring', stiffness: 420, damping: 30 }}
             role="status"
             aria-live="polite"
-            className="fixed bottom-6 right-6 z-50 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-xl dark:border-white/12 dark:bg-[#16142a]/95"
+            className="fixed bottom-6 right-4 z-50 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur-xl sm:right-6 dark:border-white/12 dark:bg-[#16142a]/95"
           >
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs font-medium text-slate-700 dark:text-slate-200">

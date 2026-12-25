@@ -762,12 +762,6 @@ async function handleOnboardingForgotSubmit(e) {
     const errEl = document.getElementById('ob-auth-error-banner');
     if (errEl) errEl.classList.add('hidden');
 
-    if (!name || name.length < 1) {
-        showError("Please enter your name to create your account.");
-        const nameInput = document.getElementById('ob-signup-name');
-        if (nameInput) nameInput.focus();
-        return;
-    }
     if (!email || !email.includes('@')) {
         if (errEl) {
             errEl.innerText = "Please enter the email address associated with your account.";

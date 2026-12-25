@@ -76,10 +76,10 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-4 z-40 mx-auto w-full max-w-5xl px-4">
+    <header className="sticky top-4 z-40 mx-auto w-full max-w-5xl px-2.5 sm:px-4">
       <nav
         aria-label="Primary navigation"
-        className="flex items-center justify-between gap-2 rounded-full border border-slate-200/80 bg-white/80 px-3 py-2 shadow-lg shadow-slate-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-[#161928]/80 dark:shadow-black/30"
+        className="flex min-w-0 items-center justify-between gap-1 rounded-full border border-slate-200/80 bg-white/80 px-2 py-1.5 shadow-lg shadow-slate-900/5 backdrop-blur-xl sm:gap-2 sm:px-3 sm:py-2 dark:border-white/10 dark:bg-[#161928]/80 dark:shadow-black/30"
       >
         <button
           type="button"
@@ -87,12 +87,12 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
             window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
             window.location.assign(window.location.pathname || '/');
           }}
-          className="flex items-center gap-2.5 rounded-full px-2 py-1 text-sm font-bold tracking-tight text-slate-900 dark:text-white cursor-pointer"
+          className="flex min-w-0 shrink-0 items-center gap-1.5 rounded-full px-1 py-0.5 text-xs font-bold tracking-tight text-slate-900 sm:gap-2.5 sm:px-2 sm:py-1 sm:text-sm dark:text-white cursor-pointer"
         >
           <img
             src="./assets/logo.png"
             alt="FocusPulse logo"
-            className="h-8 w-8 rounded-xl object-cover shadow-xs"
+            className="h-7 w-7 rounded-xl object-cover shadow-xs sm:h-8 sm:w-8"
           />
           <span className="font-display">FocusPulse</span>
         </button>
@@ -129,7 +129,7 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
           })}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
 
           <a
@@ -139,10 +139,10 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
             aria-label="Open FocusPulse on GitHub"
           >
             <ExpandingButton
-              icon={<Github className="h-4 w-4 shrink-0" aria-hidden="true" />}
+              icon={<Github className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />}
               label=""
               expandedText="FocusPulse"
-              className="gap-0 px-2.5 hover:gap-1.5 hover:px-3.5 border border-slate-300/70 bg-white/80 text-slate-700 shadow-none hover:border-indigo-500/40 hover:bg-slate-100 hover:text-indigo-600 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/12 dark:hover:text-indigo-300"
+              className="h-8 sm:h-9 gap-0 px-2 sm:px-2.5 hover:gap-1.5 hover:px-3.5 border border-slate-300/70 bg-white/80 text-slate-700 shadow-none hover:border-indigo-500/40 hover:bg-slate-100 hover:text-indigo-600 dark:border-white/12 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/12 dark:hover:text-indigo-300"
             />
           </a>
 
@@ -154,10 +154,10 @@ export function Navbar({ theme, onToggleTheme }: NavbarProps) {
               className="cursor-pointer"
             >
               <ExpandingButton
-                icon={<Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                icon={<Download className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />}
                 label="Download"
                 expandedText={`· v${version}`}
-                className="font-display font-bold tracking-tight"
+                className="h-8 sm:h-9 px-2.5 sm:px-3.5 text-[11px] sm:text-xs font-display font-bold tracking-tight"
               />
             </button>
           </MagneticButton>

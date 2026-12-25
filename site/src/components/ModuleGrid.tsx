@@ -74,7 +74,7 @@ export function ModuleGrid({ searchQuery }: ModuleGridProps) {
   }, [selectedModule, selectedIndex, filteredModules]);
 
   return (
-    <section id="modules" className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="modules-heading">
+    <section id="modules" className="mx-auto w-full max-w-6xl min-w-0 overflow-x-clip px-4 py-12" aria-labelledby="modules-heading">
       <div className="mb-8 flex flex-col gap-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>

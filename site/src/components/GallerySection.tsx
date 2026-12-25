@@ -81,7 +81,7 @@ export function GallerySection({ theme }: GallerySectionProps) {
   const activeScreen = lightboxIndex !== null ? GALLERY_SCREENS[lightboxIndex] : null;
 
   return (
-    <section id="gallery" className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="gallery-heading">
+    <section id="gallery" className="mx-auto w-full max-w-6xl min-w-0 overflow-x-clip px-4 py-12" aria-labelledby="gallery-heading">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Badge variant="indigo">App Gallery</Badge>
@@ -171,7 +171,7 @@ export function GallerySection({ theme }: GallerySectionProps) {
           animate={{ opacity: 1, y: 0 }}
           exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: -10 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="flex items-stretch gap-4 overflow-x-auto pb-3 scroll-smooth"
+          className="flex w-full max-w-full min-w-0 items-stretch gap-4 overflow-x-auto overscroll-x-contain pb-3 scroll-smooth"
         >
           {GALLERY_SCREENS.map((screen, index) => (
             <motion.button

@@ -23,7 +23,7 @@ export function Footer() {
           </span>
         </div>
 
-        <div className="flex items-center gap-5">
+        <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <a href="./Dashboard/" className="hover:text-slate-900 dark:hover:text-white">
             Web Dashboard
           </a>

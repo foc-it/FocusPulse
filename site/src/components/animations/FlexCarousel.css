@@ -1,6 +1,8 @@
 .flex-carousel-root {
   position: relative;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   user-select: none;
 }
@@ -8,5 +10,8 @@
 .flex-carousel-track {
   display: flex;
   align-items: stretch;
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: contain;
   perspective: 1200px;
 }
