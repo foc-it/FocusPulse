@@ -6975,3 +6975,100 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .fp-color-swatch-btn:hover {
     transform: scale(1.12);
 }
+
+/* ============================================================================
+   Mobile App Compact Interface & Lighter Font Weights (Strictly Mobile/APK)
+   ============================================================================ */
+html.android-apk,
+html.mobile-ui {
+    font-size: 80% !important;
+}
+
+html.android-apk body,
+html.mobile-ui body,
+html.android-apk #app-body-root,
+html.mobile-ui #app-body-root,
+html.android-apk #fp-onboarding-shell,
+html.mobile-ui #fp-onboarding-shell {
+    font-weight: 300;
+}
+
+html.android-apk #app-body-root .font-black,
+html.android-apk #app-body-root .font-extrabold,
+html.android-apk #app-body-root .font-bold,
+html.android-apk #fp-onboarding-shell .font-black,
+html.android-apk #fp-onboarding-shell .font-extrabold,
+html.android-apk #fp-onboarding-shell .font-bold,
+html.android-apk strong,
+html.android-apk b,
+html.android-apk h1,
+html.android-apk h2,
+html.android-apk h3,
+html.android-apk h4,
+html.android-apk .fp-water-glass-count,
+html.android-apk .fp-pomo-digits,
+html.android-apk .fp-mob-id-toggle-label,
+html.mobile-ui #app-body-root .font-black,
+html.mobile-ui #app-body-root .font-extrabold,
+html.mobile-ui #app-body-root .font-bold,
+html.mobile-ui #fp-onboarding-shell .font-black,
+html.mobile-ui #fp-onboarding-shell .font-extrabold,
+html.mobile-ui #fp-onboarding-shell .font-bold,
+html.mobile-ui strong,
+html.mobile-ui b,
+html.mobile-ui h1,
+html.mobile-ui h2,
+html.mobile-ui h3,
+html.mobile-ui h4,
+html.mobile-ui .fp-water-glass-count,
+html.mobile-ui .fp-pomo-digits,
+html.mobile-ui .fp-mob-id-toggle-label {
+    font-weight: 400 !important;
+}
+
+html.android-apk #app-body-root .font-semibold,
+html.android-apk #app-body-root .font-medium,
+html.android-apk #fp-onboarding-shell .font-semibold,
+html.android-apk #fp-onboarding-shell .font-medium,
+html.mobile-ui #app-body-root .font-semibold,
+html.mobile-ui #app-body-root .font-medium,
+html.mobile-ui #fp-onboarding-shell .font-semibold,
+html.mobile-ui #fp-onboarding-shell .font-medium {
+    font-weight: 300 !important;
+}
+
+html.android-apk .v-nav-btn--active,
+html.android-apk .fp-badge,
+html.android-apk .fp-accent-icon-badge,
+html.android-apk .fp-dp-day,
+html.android-apk .activity-ribbon__scale,
+html.android-apk .activity-ribbon__tick,
+html.android-apk .fuse-button,
+html.mobile-ui .v-nav-btn--active,
+html.mobile-ui .fp-badge,
+html.mobile-ui .fp-accent-icon-badge,
+html.mobile-ui .fp-dp-day,
+html.mobile-ui .activity-ribbon__scale,
+html.mobile-ui .activity-ribbon__tick,
+html.mobile-ui .fuse-button {
+    font-weight: 400 !important;
+}
+
+@media (max-width: 767px) {
+    html.android-apk #main-focus-grid,
+    html.mobile-ui #main-focus-grid {
+        gap: 0.55rem !important;
+    }
+    html.android-apk #left-stack-container .glass-panel,
+    html.mobile-ui #left-stack-container .glass-panel {
+        padding: 0.72rem !important;
+    }
+    html.android-apk .fp-ios-floating-nav,
+    html.mobile-ui .fp-ios-floating-nav {
+        height: 52px !important;
+    }
+    html.android-apk #toast-container,
+    html.mobile-ui #toast-container {
+        bottom: 4.5rem !important;
+    }
+}

@@ -483,7 +483,9 @@ function updateIosBottomNavSlider(activeView) {
     if (!pill || !track) return;
     if (pill.classList.contains('is-dragging')) return;
 
-    const currentView = activeView || activeMainTab || 'home';
+    const rawView = activeView || activeMainTab || 'home';
+    const normalizedView = (rawView === 'water' || rawView === 'hydration') ? 'plans' : (rawView === 'achievements' ? 'account' : rawView);
+    const currentView = document.getElementById(`bot-nav-${normalizedView}`) ? normalizedView : 'home';
     const targetBtn = document.getElementById(`bot-nav-${currentView}`);
     if (!targetBtn) {
         pill.classList.remove('is-active');
@@ -3428,6 +3430,9 @@ function logWaterGlass() {
         saveState(false, false, 2000);
     }
     window.updateUI();
+    if (typeof updateIosBottomNavSlider === 'function') {
+        updateIosBottomNavSlider(activeMainTab || 'home');
+    }
     if (typeof showBottomInfoSnackbar === 'function') {
         const goalNote = total >= goal ? ' • Daily Goal Reached!' : '';
         showBottomInfoSnackbar(`Added +${added}ml (${total}/${goal} ml)${goalNote}`, 5000);
@@ -3483,6 +3488,9 @@ function removeWaterGlass() {
         saveState(false, false, 2000);
     }
     window.updateUI();
+    if (typeof updateIosBottomNavSlider === 'function') {
+        updateIosBottomNavSlider(activeMainTab || 'home');
+    }
     if (typeof showBottomInfoSnackbar === 'function') {
         showBottomInfoSnackbar(`Removed -${removedMl}ml (${nextTotal}/${goal} ml)`, 4000);
     }
