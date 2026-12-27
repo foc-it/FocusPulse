@@ -27,7 +27,7 @@ pub struct GoogleOAuthStartResult {
     pub port: u16,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GoogleOAuthCallbackPayload {
     pub ok: bool,
@@ -40,6 +40,8 @@ pub struct GoogleOAuthCallbackPayload {
     pub access_token: String,
     #[serde(default)]
     pub error: String,
+    #[serde(default)]
+    pub platform: String,
 }
 
 struct ActiveOAuthSession {
@@ -238,6 +240,7 @@ fn parse_urlencoded_callback_payload(body: &[u8]) -> Option<GoogleOAuthCallbackP
     let mut id_token = String::new();
     let mut access_token = String::new();
     let mut error = String::new();
+    let mut platform = String::new();
     for pair in text.split('&') {
         if let Some((k, v)) = pair.split_once('=') {
             let key = decode_form_component(k);
@@ -249,6 +252,7 @@ fn parse_urlencoded_callback_payload(body: &[u8]) -> Option<GoogleOAuthCallbackP
                 "idToken" => id_token = val,
                 "accessToken" => access_token = val,
                 "error" => error = val,
+                "platform" => platform = val,
                 _ => {}
             }
         }
@@ -263,6 +267,7 @@ fn parse_urlencoded_callback_payload(body: &[u8]) -> Option<GoogleOAuthCallbackP
         id_token,
         access_token,
         error,
+        platform,
     })
 }
 
@@ -1159,14 +1164,42 @@ fn handle_client_connection(
         }
 
         if is_form {
+            let is_android = payload.platform.eq_ignore_ascii_case("android");
             let status_title = if payload.cancelled { "Sign-In Cancelled" } else { "Authentication Complete" };
             let status_desc = if payload.cancelled {
                 "You can close this browser tab and return to FocusPulse."
+            } else if is_android {
+                "Signed in! Returning you to FocusPulse..."
             } else {
                 "Signed in! Returning you to FocusPulse Desktop..."
             };
+            let return_href = if is_android {
+                format!(
+                    "intent://auth/callback?status={}&state={}#Intent;scheme=focuspulse;package=com.focuspulse.app;end",
+                    if payload.cancelled { "cancelled" } else { "ok" },
+                    percent_encode_uri_component(&payload.state)
+                )
+            } else {
+                String::new()
+            };
+            let redirect_script = if is_android {
+                format!(
+                    "<script>setTimeout(function(){{window.location.href=\"{}\";}},60);</script>",
+                    return_href
+                )
+            } else {
+                "<script>setTimeout(function(){try{window.close();}catch(e){}},350);</script>".to_string()
+            };
+            let return_btn = if is_android {
+                format!(
+                    "<a href=\"{}\" style=\"display:inline-block;margin-top:14px;padding:10px 18px;border-radius:12px;background:#6366f1;color:#fff;font-weight:700;font-size:13px;text-decoration:none;\">Open FocusPulse</a>",
+                    return_href
+                )
+            } else {
+                String::new()
+            };
             let done_html = format!(
-                "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>FocusPulse — {status_title}</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;background:#090a0f;color:#f8fafc;padding:24px}}.card{{max-width:420px;background:#111422;border:1px solid rgba(148,163,184,.2);border-radius:22px;padding:26px;text-align:center}}h1{{margin:0 0 8px;font-size:19px}}p{{margin:0;font-size:13px;color:#94a3b8;line-height:1.5}}</style></head><body><div class=\"card\"><h1>{status_title}</h1><p>{status_desc}</p></div><script>setTimeout(function(){{try{{window.close();}}catch(e){{}}}},350);</script></body></html>"
+                "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>FocusPulse — {status_title}</title><style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Inter,system-ui,sans-serif;background:#090a0f;color:#f8fafc;padding:24px}}.card{{max-width:420px;background:#111422;border:1px solid rgba(148,163,184,.2);border-radius:22px;padding:26px;text-align:center}}h1{{margin:0 0 8px;font-size:19px}}p{{margin:0;font-size:13px;color:#94a3b8;line-height:1.5}}</style></head><body><div class=\"card\"><h1>{status_title}</h1><p>{status_desc}</p>{return_btn}</div>{redirect_script}</body></html>"
             );
             write_http_response_cors(
                 &mut stream,
@@ -1251,6 +1284,7 @@ pub async fn start_google_oauth(
                 id_token: String::new(),
                 access_token: String::new(),
                 error: "Replaced by new sign-in request".to_string(),
+                ..Default::default()
             });
         }
         *guard = Some(session.clone());
@@ -1285,6 +1319,7 @@ pub async fn start_google_oauth(
                     id_token: String::new(),
                     access_token: String::new(),
                     error: "Sign-in timed out".to_string(),
+                    ..Default::default()
                 });
             }
         });
@@ -1375,6 +1410,7 @@ pub async fn wait_google_oauth_result(state: String) -> Result<GoogleOAuthCallba
             id_token: String::new(),
             access_token: String::new(),
             error: "Google Sign-In timed out. Please try again.".to_string(),
+            ..Default::default()
         })
     })
     .await
@@ -1402,6 +1438,7 @@ pub fn cancel_google_oauth(app: AppHandle, state: Option<String>) -> Result<(), 
                 id_token: String::new(),
                 access_token: String::new(),
                 error: "Google Sign-In was cancelled.".to_string(),
+                ..Default::default()
             });
             *guard = None;
             close_google_auth_window(&app);

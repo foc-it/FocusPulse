@@ -1867,28 +1867,6 @@ window.directLoginLastAccount = async function() {
     const uid = (lastAccount.uid || ('user_' + normalizeEmailKey(normEmail))).trim();
     const loginMethod = lastAccount.lastLoginMethod === 'google' ? 'google' : 'email';
 
-    // Require explicit re-authentication if user previously logged out (prevents unauthorized session resumption)
-    const wasExplicitlyLoggedOut = (() => {
-        try { return localStorage.getItem('focuspulse_explicitly_logged_out') === 'true'; } catch (e) { return false; }
-    })();
-    const activeFirebaseEmail = (window.currentFirebaseUser?.email || auth?.currentUser?.email || '').trim().toLowerCase();
-    if (wasExplicitlyLoggedOut && activeFirebaseEmail !== normEmail) {
-        if (loginMethod === 'google') {
-            if (typeof window.firebaseLoginGoogle === 'function') {
-                return await window.firebaseLoginGoogle(false);
-            }
-        }
-        if (typeof window.autoFillAndOpenSignIn === 'function') {
-            window.autoFillAndOpenSignIn(email, '');
-        } else if (typeof openOnboardingAuthScreen === 'function') {
-            openOnboardingAuthScreen('signin');
-        }
-        if (typeof showNotification === 'function') {
-            showNotification("Verification Required 🔒", "Please sign in with your credentials to resume this account.", "info");
-        }
-        return false;
-    }
-
     try { localStorage.removeItem('focuspulse_explicitly_logged_out'); } catch (e) {}
     resetWorkspaceForAccountSwitch(window.appState);
 

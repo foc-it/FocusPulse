@@ -140,9 +140,19 @@ function setStatus(text, cls = "") {
 function unlockAuthAfterPopupAllowed() {
   popupPermissionVerified = true;
   if (stepPill) stepPill.className = "step-pill ok";
-  if (stepPillText) stepPillText.textContent = "Step 2 • Browser Popup Allowed ✓";
-  if (titleEl) titleEl.textContent = "Ready to Sign In";
-  if (descEl) descEl.textContent = "Browser popups are allowed! Click Continue with Google below to choose your Google account.";
+  if (stepPillText) {
+    stepPillText.textContent = BRIDGE_PLATFORM === "android"
+      ? "Google Sign-In"
+      : "Step 2 • Browser Popup Allowed ✓";
+  }
+  if (titleEl) {
+    titleEl.textContent = BRIDGE_PLATFORM === "android" ? "Continue with Google" : "Ready to Sign In";
+  }
+  if (descEl) {
+    descEl.textContent = BRIDGE_PLATFORM === "android"
+      ? "Tap below once to choose your Google account and return straight to FocusPulse."
+      : "Browser popups are allowed! Click Continue with Google below to choose your Google account.";
+  }
   setVisible(popupGuideBox, false);
   setVisible(allowPopupBtn, false);
   if (goBtn) {
@@ -150,7 +160,12 @@ function unlockAuthAfterPopupAllowed() {
     goBtn.classList.add("ready");
   }
   if (goLabel) goLabel.textContent = "Continue with Google";
-  setStatus("Popup permission verified. Ready for Google Sign-In.", "ok");
+  setStatus(
+    BRIDGE_PLATFORM === "android"
+      ? "Ready for one-step Google Sign-In."
+      : "Popup permission verified. Ready for Google Sign-In.",
+    "ok"
+  );
 }
 
 function showPopupBlockedWarning(fromRetry = false) {
@@ -227,6 +242,7 @@ function submitTopLevelFormFallback(payload) {
     idToken: payload.idToken || "",
     accessToken: payload.accessToken || "",
     error: payload.error || "",
+    platform: BRIDGE_PLATFORM,
     theme: SESSION_META.themeRaw || ""
   };
   Object.entries(fields).forEach(([k, v]) => {
@@ -270,7 +286,15 @@ function returnToApp(statusTag, extra = {}, deliveryMode = "fetch") {
       state: EXPECTED_STATE,
       ...(extra || {})
     });
-    window.location.href = RETURN_LINK + "?" + qs.toString();
+    const intentUrl = `intent://auth/callback?${qs.toString()}#Intent;scheme=focuspulse;package=com.focuspulse.app;end`;
+    const schemeUrl = `${RETURN_LINK}?${qs.toString()}`;
+    if (deliveryMode !== "form") {
+      try {
+        window.location.href = intentUrl;
+      } catch (_) {
+        window.location.href = schemeUrl;
+      }
+    }
     return;
   }
   if (deliveryMode === "form") return;
@@ -445,17 +469,9 @@ if (!EXPECTED_STATE) {
     }
 
     if (BRIDGE_PLATFORM === "android") {
-      let alreadyTried = false;
-      try { alreadyTried = sessionStorage.getItem(redirKey) === "1"; } catch (_) {}
-      if (!alreadyTried) {
-        try { sessionStorage.setItem(redirKey, "1"); } catch (_) {}
-        setVisible(popupGuideBox, false);
-        setVisible(allowPopupBtn, false);
-        if (titleEl) titleEl.textContent = "Connecting to Google";
-        setVisible(spinnerWrap, true);
-        triggerDirectRedirect();
-        return;
-      }
+      // Avoid cross-origin signInWithRedirect loops on Android Custom Tabs;
+      // unlock single-step popup sign-in immediately so user selects account once.
+      setVisible(spinnerWrap, false);
       unlockAuthAfterPopupAllowed();
       return;
     }

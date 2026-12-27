@@ -1194,7 +1194,7 @@ function renderOnboardingAuthView(mode = 'welcome') {
 
             <button type="button" id="ob-long-email-signin-btn" data-fp-click="openOnboardingAuthScreen" data-fp-arg0="signin" class="w-full py-3.5 px-4 rounded-2xl font-extrabold text-xs sm:text-sm border transition hover:opacity-90 flex items-center justify-center gap-2 shadow-sm" style="background:var(--v-bg0);border-color:var(--v-bdr3);color:var(--v-fg);">
                 <i class="fa-solid fa-envelope" style="color:var(--v-accent)"></i>
-                <span>Sign in with Email</span>
+                <span>Sign In with Another Email</span>
             </button>
 
             ${(isAuthed || isGuest) ? `
@@ -1286,7 +1286,7 @@ function renderOnboardingAuthView(mode = 'welcome') {
                     </button>
 
                     <div class="text-center">
-                        <button type="button" id="ob-mobile-already-signin-btn" data-fp-click="openOnboardingAuthScreen" data-fp-arg0="signin" class="text-xs font-bold hover:underline" style="color:var(--v-fg2)">
+                        <button type="button" id="ob-mobile-already-signin-btn" data-fp-click="${(hasCompletedLastAcc || isAuthed || isGuest) ? 'setMobileOnboardingEntryStage' : 'openOnboardingAuthScreen'}" data-fp-arg0="${(hasCompletedLastAcc || isAuthed || isGuest) ? 'login' : 'signin'}" class="text-xs font-bold hover:underline" style="color:var(--v-fg2)">
                             Already have an account? <span style="color:var(--v-accent)">Sign in</span>
                         </button>
                     </div>
@@ -3792,25 +3792,36 @@ window.fpRunGoogleAuthFlow = async function({ auth, firebaseConfig, googleProvid
             // Pure web-free native Android flow: lists all Google accounts already signed into
             // the mobile device without opening a browser or asking to log in again.
             // External browser / Custom Tab is ONLY opened if the user explicitly uses the external link option.
-            setUiLoading(true, 'Choose a Google account on this device...');
-            const nativeRes = await new Promise((resolve) => {
-                const timer = setTimeout(() => {
-                    window.__fpReceiveNativeGoogleSignInResult = null;
-                    resolve({ ok: false, timedOut: true, error: 'Google account selection timed out. Please try again.' });
-                }, 90000);
-                window.__fpReceiveNativeGoogleSignInResult = (p) => {
-                    clearTimeout(timer);
-                    window.__fpReceiveNativeGoogleSignInResult = null;
-                    resolve(p || { ok: false, error: 'No response from device Google account picker.' });
-                };
-                window.AndroidBridge.startNativeGoogleSignIn(webClientId);
-            });
+            const skipNativeKey = 'fp_skip_broken_native_google_v110';
+            let skipBrokenNative = false;
+            try { skipBrokenNative = sessionStorage.getItem(skipNativeKey) === '1'; } catch (_) {}
+            let nativeRes = null;
+            if (!skipBrokenNative) {
+                setUiLoading(true, 'Choose a Google account on this device...');
+                nativeRes = await new Promise((resolve) => {
+                    const timer = setTimeout(() => {
+                        window.__fpReceiveNativeGoogleSignInResult = null;
+                        resolve({ ok: false, timedOut: true, error: 'Google account selection timed out. Please try again.' });
+                    }, 90000);
+                    window.__fpReceiveNativeGoogleSignInResult = (p) => {
+                        clearTimeout(timer);
+                        window.__fpReceiveNativeGoogleSignInResult = null;
+                        resolve(p || { ok: false, error: 'No response from device Google account picker.' });
+                    };
+                    window.AndroidBridge.startNativeGoogleSignIn(webClientId);
+                });
+            } else {
+                nativeRes = { ok: false, statusCode: 10, error: 'Using browser Google Sign-In.' };
+            }
             if (nativeRes?.cancelled) {
                 if (typeof showNotification === 'function') showNotification("Google Sign-In", "Google Sign-In was cancelled.", "info");
                 return false;
             }
             if (!nativeRes?.ok || !nativeRes.idToken) {
                 const isCode10OrDev = nativeRes?.statusCode === 10 || (nativeRes?.error && /code 10|SHA-1|unavailable|No Google account/i.test(nativeRes.error));
+                if (isCode10OrDev) {
+                    try { sessionStorage.setItem(skipNativeKey, '1'); } catch (_) {}
+                }
                 if (isCode10OrDev && typeof tauriInvoke === 'function') {
                     // Fallback to system browser / Custom Tab OAuth with strict single-completion guard
                     const started = await tauriInvoke('start_google_oauth', {
