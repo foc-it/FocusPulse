@@ -879,7 +879,7 @@ html.liquid-off .v-topbar__back {
     color: var(--v-fg2);
 }
 .v-topbar__back:hover:not(:disabled) {
-    transform: none;            
+    transform: none;
     border-color: var(--v-accent);
 }
 .v-topbar__back:disabled {
@@ -1454,7 +1454,7 @@ html.liquid-on.dark .fp-custom-select-menu {
 }
 .fp-course-sq-btn:hover {
     border-color: var(--v-accent);
-    transform: none;            
+    transform: none;
     color: var(--v-fg);
 }
 .fp-course-sq-btn.active {
@@ -2140,7 +2140,7 @@ html:not(.dark) .fp-mini-ui-row {
 .fp-ob-chip:hover {
     border-color: var(--v-accent, #5f5bf6);
     color: var(--v-fg, #ffffff);
-    transform: none;            
+    transform: none;
 }
 
 .fp-ob-chip.active {
@@ -2455,7 +2455,7 @@ input[type="range"] {
 }
 
 .fp-auth-morph-btn:hover {
-    transform: none;                        
+    transform: none;
 }
 
 .fp-auth-morph-btn--logout {
@@ -6928,23 +6928,103 @@ html.dark .fp-water-glass-pct {
     }
 }
 
-/* Custom In-UI Date Picker Popover (Replaces Native OS Date Dialogs) */
-input[type="date"] {
+/* Custom In-UI Date & Time Picker Popovers + Trigger Fields */
+input[type="date"],
+input[type="time"] {
     cursor: pointer;
 }
-input[type="date"]::-webkit-calendar-picker-indicator {
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
     display: none !important;
     opacity: 0 !important;
     pointer-events: none !important;
 }
-.fp-datepicker-popover {
-    position: fixed;
-    z-index: 2500;
-    width: 258px;
-    background: var(--v-bg2) !important;
-    border-color: var(--v-bdr2) !important;
+.fp-picker-field-btn {
+    background-color: var(--v-bg0);
     color: var(--v-fg);
-    backdrop-filter: blur(18px);
+    border-color: var(--v-bdr2, rgba(148, 163, 184, 0.28));
+    cursor: pointer;
+}
+html[data-surface="light"] .fp-picker-field-btn {
+    background-color: rgba(255, 255, 255, 0.92);
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+.fp-picker-field-btn:hover,
+.fp-picker-field-btn:focus-visible {
+    border-color: var(--v-accent, #6366f1);
+    box-shadow: 0 0 0 2px rgba(var(--v-accent-rgb, 99, 102, 241), 0.18);
+    outline: none;
+}
+.fp-native-picker-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 100%;
+}
+.fp-native-picker-wrap > input {
+    padding-right: 2.15rem !important;
+}
+.fp-native-picker-icon-btn {
+    position: absolute;
+    right: 0.4rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--v-accent);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+.fp-datepicker-popover,
+.fp-timepicker-popover {
+    position: fixed !important;
+    z-index: 2600 !important;
+    width: 264px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    border-radius: 1rem;
+    padding: 0.75rem !important;
+    background: var(--v-bg1, rgba(16, 18, 30, 0.96)) !important;
+    border: 1px solid var(--v-bdr2, rgba(148, 163, 184, 0.28)) !important;
+    box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.52);
+    color: var(--v-fg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+}
+html[data-surface="light"] .fp-datepicker-popover,
+html[data-surface="light"] .fp-timepicker-popover {
+    background: rgba(255, 255, 255, 0.98) !important;
+    border-color: rgba(15, 23, 42, 0.14) !important;
+    box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.22);
+}
+.fp-tp-pill {
+    height: 30px;
+    border-radius: 0.55rem;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid var(--v-bdr2, rgba(148, 163, 184, 0.22));
+    background: var(--v-bg0);
+    color: var(--v-fg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.14s ease;
+    cursor: pointer;
+}
+.fp-tp-pill:hover {
+    border-color: var(--v-accent);
+}
+.fp-tp-pill.is-selected {
+    background: var(--v-accent);
+    color: var(--v-accent-fg);
+    border-color: var(--v-accent);
 }
 .fp-dp-day {
     width: 100%;

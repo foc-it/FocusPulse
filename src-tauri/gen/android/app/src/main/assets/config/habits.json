@@ -1,0 +1,53 @@
+{
+  "categories": ["All", "Health", "Fitness", "Productivity", "Mindfulness", "Learning"],
+  "emojis": ["💧", "📚", "💪", "⚡", "🧘", "🥗", "🏃", "🎸", "💻", "💤", "🎨", "🍵"],
+  "colorThemes": {
+    "emerald": {
+      "bg": "bg-emerald-500",
+      "lightBg": "bg-emerald-500/15",
+      "border": "border-emerald-500/30",
+      "text": "text-emerald-600 dark:text-emerald-400",
+      "bar": "from-emerald-500 to-teal-400"
+    },
+    "blue": {
+      "bg": "bg-blue-500",
+      "lightBg": "bg-blue-500/15",
+      "border": "border-blue-500/30",
+      "text": "text-blue-600 dark:text-blue-400",
+      "bar": "from-blue-500 to-cyan-400"
+    },
+    "violet": {
+      "bg": "bg-violet-500",
+      "lightBg": "bg-violet-500/15",
+      "border": "border-violet-500/30",
+      "text": "text-violet-600 dark:text-violet-400",
+      "bar": "from-violet-500 to-purple-400"
+    },
+    "amber": {
+      "bg": "bg-amber-500",
+      "lightBg": "bg-amber-500/15",
+      "border": "border-amber-500/30",
+      "text": "text-amber-600 dark:text-amber-400",
+      "bar": "from-amber-500 to-yellow-400"
+    },
+    "rose": {
+      "bg": "bg-rose-500",
+      "lightBg": "bg-rose-500/15",
+      "border": "border-rose-500/30",
+      "text": "text-rose-600 dark:text-rose-400",
+      "bar": "from-rose-500 to-pink-400"
+    }
+  },
+  "onboardingSuggestions": [
+    { "name": "Wake Up on Time", "icon": "⏰", "category": "Health", "color": "amber", "target": 7 },
+    { "name": "Drink 2L Water", "icon": "💧", "category": "Health", "color": "emerald", "target": 7 },
+    { "name": "Read 20 Minutes", "icon": "📚", "category": "Learning", "color": "blue", "target": 5 },
+    { "name": "Workout / Stretch", "icon": "💪", "category": "Fitness", "color": "rose", "target": 4 },
+    { "name": "Deep Work Sprint", "icon": "⚡", "category": "Productivity", "color": "violet", "target": 5 },
+    { "name": "Mindful Meditation", "icon": "🧘", "category": "Mindfulness", "color": "emerald", "target": 7 },
+    { "name": "Healthy Eating", "icon": "🥗", "category": "Health", "color": "emerald", "target": 6 },
+    { "name": "Evening Walk", "icon": "🏃", "category": "Fitness", "color": "blue", "target": 5 },
+    { "name": "Coding Practice", "icon": "💻", "category": "Learning", "color": "violet", "target": 5 },
+    { "name": "8 Hours Sleep", "icon": "💤", "category": "Health", "color": "amber", "target": 7 }
+  ]
+}

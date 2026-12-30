@@ -875,6 +875,33 @@ function runScheduledNotificationChecks() {
         }
     }
 
+    // 2.5. Daily 2:00 PM (14:00) Quick Add (No Due Date) Tasks Alert (once per day until completed or given a due date)
+    if (!sentScheduledAlertThisPass && channels.tasks !== false && currentHour === 14) {
+        const quickSessionKey = `quick_tasks_2pm_${acctScope}_${todayKey}`;
+        const alreadySentQuickToday = _fpSessionAlertsShown.has(quickSessionKey)
+            || (window.appState.lastQuickTask2PmAlertDate === todayKey)
+            || (localDedup.lastQuickTask2PmAlertDate === todayKey)
+            || (localDedup.quickTasks2PmByAcct && localDedup.quickTasks2PmByAcct[acctScope] === todayKey)
+            || (nativeHistory.quickTasks2PmDate === todayKey);
+        const pendingQuickTasks = (window.appState.tasks || []).filter(t => t && !t.completed && !t.dueDate && !t.isReminder);
+        if (pendingQuickTasks.length > 0 && !alreadySentQuickToday) {
+            _fpSessionAlertsShown.add(quickSessionKey);
+            window.appState.lastQuickTask2PmAlertDate = todayKey;
+            const nextQuickByAcct = { ...(localDedup.quickTasks2PmByAcct || {}), [acctScope]: todayKey };
+            fpWriteLocalAlertDedup({ lastQuickTask2PmAlertDate: todayKey, quickTasks2PmByAcct: nextQuickByAcct });
+            saveState(false, true);
+            sentScheduledAlertThisPass = true;
+            showNotification(
+                `2:00 PM Task Reminder 📌 (${pendingQuickTasks.length})`,
+                `"${pendingQuickTasks[0].title}"${pendingQuickTasks.length > 1 ? ` and ${pendingQuickTasks.length - 1} more waiting` : ' is waiting'} — complete it or set a due date.`,
+                "task",
+                true
+            );
+        } else if (alreadySentQuickToday && window.appState.lastQuickTask2PmAlertDate !== todayKey) {
+            window.appState.lastQuickTask2PmAlertDate = todayKey;
+        }
+    }
+
     // 3. Daily 7:00 PM (19:00) Unmarked Habits Alert (strictly once per day at 7 PM hour)
     if (!sentScheduledAlertThisPass && channels.habits !== false && currentHour === 19) {
         const habitSessionKey = `habits_7pm_${acctScope}_${todayKey}`;
@@ -1078,6 +1105,7 @@ function syncNativeBackgroundReminders() {
         const todayKey = typeof formatDateKey === 'function' ? formatDateKey(new Date()) : new Date().toISOString().slice(0, 10);
         const channels = st.notificationChannels || { pomodoro: true, tasks: true, habits: true, hydration: true };
         const dueTasks = (st.tasks || []).filter(t => !t.completed && t.dueDate && t.dueDate <= todayKey);
+        const quickNoDueTasks = (st.tasks || []).filter(t => t && !t.completed && !t.dueDate && !t.isReminder);
         const unmarkedHabits = (st.habits || []).filter(h => !(h.logs && h.logs[todayKey]));
         const upcomingCustom = (st.customReminders || [])
             .filter(r => r && !r.fired && Number(r.triggerAtMs) > Date.now() - 5000)
@@ -1097,6 +1125,8 @@ function syncNativeBackgroundReminders() {
             waterRemainingMl: Math.max(0, (Number(st.dailyWaterGoalMl) || 2500) - (Number(st.waterIntakeMl) || 0)),
             dueTodayCount: dueTasks.length,
             firstDueTaskTitle: dueTasks[0] ? String(dueTasks[0].title || '') : '',
+            quickNoDueCount: quickNoDueTasks.length,
+            firstQuickNoDueTitle: quickNoDueTasks[0] ? String(quickNoDueTasks[0].title || '') : '',
             unmarkedHabitsCount: unmarkedHabits.length,
             firstUnmarkedHabitName: unmarkedHabits[0] ? String(unmarkedHabits[0].name || '') : '',
             customReminders: upcomingCustom

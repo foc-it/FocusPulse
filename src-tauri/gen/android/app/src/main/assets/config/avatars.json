@@ -1,0 +1,30 @@
+{
+  "presetIcons": [
+    { "id": "astronaut", "label": "Astronaut", "emoji": "🧑‍🚀" },
+    { "id": "scholar",   "label": "Scholar",   "emoji": "🎓" },
+    { "id": "coder",     "label": "Developer", "emoji": "💻" },
+    { "id": "rocket",    "label": "Rocket",    "emoji": "🚀" },
+    { "id": "spark",     "label": "Lightning", "emoji": "⚡" },
+    { "id": "brain",     "label": "Deep Mind", "emoji": "🧠" },
+    { "id": "target",    "label": "Target",    "emoji": "🎯" },
+    { "id": "zen",       "label": "Zen Lotus", "emoji": "🧘" },
+    { "id": "artist",    "label": "Artist",    "emoji": "🎨" },
+    { "id": "book",      "label": "Reader",    "emoji": "📚" },
+    { "id": "music",     "label": "Musician",  "emoji": "🎧" },
+    { "id": "fire",      "label": "Fire Streak","emoji": "🔥" }
+  ],
+  "presetBackgrounds": [
+    { "id": "indigo",   "name": "Cosmic Indigo",  "bg1": "#6366f1", "bg2": "#312e81" },
+    { "id": "forest",   "name": "Emerald Forest", "bg1": "#059669", "bg2": "#064e3b" },
+    { "id": "amber",    "name": "Sunset Fire",    "bg1": "#f97316", "bg2": "#9a3412" },
+    { "id": "cyan",     "name": "Electric Cyan",  "bg1": "#06b6d4", "bg2": "#0369a1" },
+    { "id": "ruby",     "name": "Crimson Ruby",   "bg1": "#e11d48", "bg2": "#881337" },
+    { "id": "gold",     "name": "Golden Sun",     "bg1": "#eab308", "bg2": "#854d0e" },
+    { "id": "fuchsia",  "name": "Neon Fuchsia",   "bg1": "#d946ef", "bg2": "#701a75" },
+    { "id": "marine",   "name": "Royal Marine",   "bg1": "#2563eb", "bg2": "#1e3a8a" },
+    { "id": "mint",     "name": "Mint Teal",      "bg1": "#14b8a6", "bg2": "#134e4a" },
+    { "id": "coral",    "name": "Tropical Coral", "bg1": "#fb7185", "bg2": "#be123c" },
+    { "id": "bronze",   "name": "Earth Mocha",    "bg1": "#92400e", "bg2": "#451a03" },
+    { "id": "obsidian", "name": "Pure Obsidian",  "bg1": "#1e293b", "bg2": "#030712" }
+  ]
+}

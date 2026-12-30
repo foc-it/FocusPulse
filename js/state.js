@@ -2211,8 +2211,11 @@ function saveState(immediateCloudSync = false, preserveTimestamp = false, custom
         activeSelect = sel;
     }
 
+    const DEDICATED_ICON_SELECT_IDS = new Set(['inline-task-cat', 'manage-cat-select', 'new-habit-category-input']);
+
     function enhanceOneSelect(sel) {
         if (!sel || sel.tagName !== 'SELECT' || sel.dataset.fpCustomSelectReady === '1') return;
+        if (DEDICATED_ICON_SELECT_IDS.has(sel.id)) return;
         if (sel.classList.contains('fp-select-native-hidden') || sel.closest('.fp-custom-select-wrapper')) return;
         sel.dataset.fpCustomSelectReady = '1';
 
@@ -2539,7 +2542,7 @@ function cycleLogoColorMode() {
     const current = window.appState.logoColorMode || 'badge';
     const next = current === 'badge' ? 'icon-tint' : 'badge';
     window.appState.logoColorMode = next;
-    
+
     updateDynamicLogoAccent(window.appState.accentColor || '#5f5bf6', '#ffffff');
     if (typeof saveState === 'function') saveState();
     if (typeof showNotification === 'function') {

@@ -20,6 +20,7 @@ object OfflineSyncDeltaStore {
     private const val KEY_PENDING_DRINK_EVENTS = "pending_drink_events_json"
     private const val KEY_NATIVE_POMO_FINISHED_MS = "native_pomo_finished_ms"
     private const val KEY_LAST_TASKS_8AM_DATE = "last_tasks_8am_alert_date"
+    private const val KEY_LAST_QUICK_TASKS_2PM_DATE = "last_quick_tasks_2pm_alert_date"
     private const val KEY_LAST_HABITS_7PM_DATE = "last_habits_7pm_alert_date"
     private const val KEY_LAST_WATER_REMINDER_MS = "last_water_reminder_fired_ms"
     private const val KEY_NEXT_WATER_SCHEDULED_MS = "next_water_alarm_ms"
@@ -141,6 +142,14 @@ object OfflineSyncDeltaStore {
         return true
     }
 
+    fun markQuickTasks2PmAlertShownToday(context: Context, todayKey: String): Boolean {
+        val p = prefs(context)
+        val prev = p.getString(KEY_LAST_QUICK_TASKS_2PM_DATE, "")
+        if (prev == todayKey) return false
+        p.edit().putString(KEY_LAST_QUICK_TASKS_2PM_DATE, todayKey).apply()
+        return true
+    }
+
     fun canFireWaterReminder(context: Context, intervalMin: Int, nowMs: Long = System.currentTimeMillis()): Boolean {
         val p = prefs(context)
         val lastFired = p.getLong(KEY_LAST_WATER_REMINDER_MS, 0L)
@@ -156,6 +165,7 @@ object OfflineSyncDeltaStore {
         val p = prefs(context)
         return JSONObject().apply {
             put("tasks8AmDate", p.getString(KEY_LAST_TASKS_8AM_DATE, "") ?: "")
+            put("quickTasks2PmDate", p.getString(KEY_LAST_QUICK_TASKS_2PM_DATE, "") ?: "")
             put("habits7PmDate", p.getString(KEY_LAST_HABITS_7PM_DATE, "") ?: "")
             put("lastWaterMs", p.getLong(KEY_LAST_WATER_REMINDER_MS, 0L))
         }.toString()

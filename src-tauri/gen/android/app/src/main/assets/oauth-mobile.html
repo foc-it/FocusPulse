@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' https://www.gstatic.com https://apis.google.com https://accounts.google.com; style-src 'self'; img-src 'self' data: https:; connect-src 'self' https:; frame-src 'self' https://focuspulse-3fbdd.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com https://*.firebaseapp.com;" />
+  <title>FocusPulse — Google Sign-In</title>
+  <link rel="stylesheet" href="oauth-mobile.css" />
+</head>
+<body>
+  <div class="card">
+    <h1>Connecting to Google</h1>
+    <p id="mobile-oauth-desc">Opening Google account selector directly...</p>
+    <button id="google-btn" class="btn hidden" type="button">Choose Google Account</button>
+    <button id="cancel-btn" class="btn btn-cancel" type="button">Cancel</button>
+    <div id="status-box" class="status">Preparing Google sign-in...</div>
+  </div>
+
+  <script type="module" src="oauth-mobile.js"></script>
+</body>
+</html>

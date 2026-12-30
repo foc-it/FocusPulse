@@ -3301,8 +3301,12 @@ function matchExactSpotOfflineResponse(rawPrompt) {
         if (pendingTasks.length === 0) {
             return `🎉 You have **0 pending tasks**! Type \`add task: [Task Title]\` or \`add 2 tasks\` to add new goals.`;
         }
-        const sorted = [...pendingTasks].sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
-        const listStr = sorted.slice(0, 4).map((t, idx) => `${idx + 1}. **[${t.course || 'Task'}] ${t.title}** (Due ${t.dueDate})`).join('\n');
+        const sorted = [...pendingTasks].sort((a, b) => {
+            const ta = a.dueDate ? new Date(a.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+            const tb = b.dueDate ? new Date(b.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+            return ta - tb;
+        });
+        const listStr = sorted.slice(0, 4).map((t, idx) => `${idx + 1}. **[${t.course || 'Task'}] ${t.title}** (${t.dueDate ? 'Due ' + t.dueDate : 'No due date • 2 PM daily'})`).join('\n');
         return `⚡ **Priority Task Queue (${pendingTasks.length} Pending):**\n${listStr}\n\nWant me to solve any of these? Type \`help me with my assignment\`!`;
     }
     if (exact === 'i feel stuck and procrastinating') {

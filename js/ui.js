@@ -911,7 +911,7 @@ function getTaskDueTimestamp(dueDateStr) {
 }
 
 function getTaskDaysLeftLabel(dueDateStr) {
-    if (!dueDateStr) return '';
+    if (!dueDateStr) return 'No due date • 2:00 PM daily';
     const todayMidnight = new Date();
     todayMidnight.setHours(0, 0, 0, 0);
     const dueMs = getTaskDueTimestamp(dueDateStr);
@@ -933,6 +933,10 @@ function sortTasksByDateLeftAndCompletion(tasksArray) {
         }
         const dueDiff = getTaskDueTimestamp(a.dueDate) - getTaskDueTimestamp(b.dueDate);
         if (dueDiff !== 0) return dueDiff;
+        if (!a.dueDate && !b.dueDate) {
+            const cDiff = (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+            if (cDiff !== 0) return cDiff;
+        }
         return String(a.title || '').localeCompare(String(b.title || ''));
     });
 }
@@ -1052,7 +1056,8 @@ function renderDashboardNextTaskCard(animate = false) {
 
     if (nextTaskSlideIndex >= candidateTasks.length) nextTaskSlideIndex = 0;
     const currentTask = candidateTasks[nextTaskSlideIndex];
-    const isToday = currentTask.dueDate === todayKey;
+    const isQuickNoDue = !currentTask.dueDate;
+    const isToday = !isQuickNoDue && currentTask.dueDate === todayKey;
     const taskCat = (currentTask.category || '').trim();
     const taskSub = (currentTask.subcategory || '').trim();
     const taskTagLabel = (currentTask.isReminder || taskCat === 'Reminder')
@@ -1060,7 +1065,9 @@ function renderDashboardNextTaskCard(animate = false) {
         : ((taskSub && taskSub.toLowerCase() !== taskCat.toLowerCase()) ? `${taskCat} • ${taskSub}` : (taskCat || 'Task'));
 
     box.onclick = () => openTaskFromNextUpBox(currentTask.id);
-    const taskUrgencyText = isToday ? 'Due today • Stay sharp' : (currentTask.dueDate && currentTask.dueDate < todayKey ? 'Overdue • Ready to finish' : 'Scheduled ahead');
+    const taskUrgencyText = isQuickNoDue
+        ? 'Daily 2:00 PM reminder • Stay sharp'
+        : (isToday ? 'Due today • Stay sharp' : (currentTask.dueDate < todayKey ? 'Overdue • Ready to finish' : 'Scheduled ahead'));
     box.innerHTML = `
         <div class="flex items-center justify-between gap-1.5 mb-2.5 min-w-0">
             <div class="flex items-center gap-1 min-w-0">
@@ -1088,8 +1095,8 @@ function renderDashboardNextTaskCard(animate = false) {
 
         <div class="flex items-center justify-between gap-1.5 flex-wrap pt-2.5">
             <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/60 dark:bg-white/10 text-slate-700 dark:text-slate-300 border border-white/10">${escapeHtml(taskTagLabel)}</span>
-            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ${isToday ? 'bg-amber-500/15 text-amber-400 border border-amber-500/25' : 'bg-white/5 text-slate-400 border border-white/10'}">
-                <i class="fa-regular fa-calendar mr-1"></i>${isToday ? 'Due Today ⚡' : escapeHtml(currentTask.dueDate)}
+            <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ${isQuickNoDue ? 'bg-amber-500/15 text-amber-500 border border-amber-500/25' : (isToday ? 'bg-amber-500/15 text-amber-400 border border-amber-500/25' : 'bg-white/5 text-slate-400 border border-white/10')}">
+                <i class="fa-regular ${isQuickNoDue ? 'fa-bell' : 'fa-calendar'} mr-1"></i>${isQuickNoDue ? '2:00 PM Daily' : (isToday ? 'Due Today ⚡' : escapeHtml(currentTask.dueDate))}
             </span>
         </div>
 
@@ -1675,7 +1682,7 @@ function renderThemePalettes() {
         scaleSlider.value = String(scale);
     }
 
-    
+
     // Sync Desktop .EXE 2-option switches (Run at Startup & Move to Tray on Close)
     const isExeStartup = Boolean(state.exeRunAtStartup);
     const isExeTray = state.exeCloseToTray !== false;
@@ -2519,7 +2526,7 @@ function renderTasksList() {
     let filtered = sortTasksByDateLeftAndCompletion(window.appState.tasks || []);
 
     if (currentTaskFilter === 'due-soon') {
-        filtered = filtered.filter(t => !t.completed && (new Date(t.dueDate) - new Date() <= 86400000 * 2));
+        filtered = filtered.filter(t => !t.completed && Boolean(t.dueDate) && (getTaskDueTimestamp(t.dueDate) - Date.now() <= 86400000 * 2));
     } else if (currentTaskFilter === 'pending') {
         filtered = filtered.filter(t => !t.completed);
     } else if (currentTaskFilter === 'completed') {
@@ -2586,7 +2593,7 @@ function renderTasksList() {
         : () => null;
 
     container.innerHTML = filtered.map(t => {
-        const isNearDeadline = !t.completed && (new Date(t.dueDate) - new Date() <= 86400000 * 2);
+        const isNearDeadline = !t.completed && Boolean(t.dueDate) && (getTaskDueTimestamp(t.dueDate) - Date.now() <= 86400000 * 2);
         const isHighlighted = highlightedTaskIdFromDashboard === t.id;
         const pulseInfo = recentTaskMark(t.id);
         const btnMarkAnimCls = pulseInfo ? (pulseInfo.checked ? 'fp-mark-flow-check' : 'fp-mark-flow-uncheck') : '';
@@ -2620,7 +2627,9 @@ function renderTasksList() {
                         <div class="flex items-center gap-2 mt-1 flex-wrap">
                             <span class="text-[10px] ${t.isReminder ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30' : 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'} font-semibold px-2 py-0.5 rounded">${t.isReminder ? '⏰ Reminder' : escapeHtml(t.category)}</span>${getTaskCourseBadgeHtml(t)}
                             ${t.reminderTime ? `<span class="text-[10px] font-bold text-amber-600 dark:text-amber-300"><i class="fa-regular fa-bell mr-1"></i>${escapeHtml(t.reminderTime)}</span>` : ''}
-                            <span class="text-[10px] ${isNearDeadline ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'}"><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(getTaskDaysLeftLabel(t.dueDate))} ${isNearDeadline ? '⚡' : ''}</span>
+                            ${t.dueDate
+                                ? `<span class="text-[10px] ${isNearDeadline ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-600 dark:text-slate-400 font-medium'}"><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(getTaskDaysLeftLabel(t.dueDate))} ${isNearDeadline ? '⚡' : ''}</span>`
+                                : `<span class="text-[10px] font-bold text-amber-600 dark:text-amber-300"><i class="fa-regular fa-bell mr-1"></i>No due date • Daily 2:00 PM reminder</span>`}
                             ${t.completed ? `<span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-clock-rotate-left mr-1"></i>History in ${archiveLeftLabel}</span>` : ''}
                         </div>
                     </div>
@@ -3018,7 +3027,7 @@ function viewTask(id) {
         }
     }
     const dueEl = document.getElementById('view-task-due');
-    if (dueEl) dueEl.innerText = t.dueDate;
+    if (dueEl) dueEl.innerText = t.dueDate || 'No due date (Daily 2:00 PM reminder)';
     const descEl = document.getElementById('view-task-desc');
     if (descEl) descEl.innerText = t.description || 'No description provided.';
     const modalEl = document.getElementById('task-view-modal');
@@ -3026,14 +3035,12 @@ function viewTask(id) {
 }
 
 function toggleTaskInlineForm(open, isEdit = false, taskId = null) {
-    const std = document.getElementById('task-standard-view');
     const frm = document.getElementById('task-inline-form-view');
-    const hist = document.getElementById('task-history-view');
-    if (hist) hist.classList.add('hidden');
+    const histModal = document.getElementById('task-history-modal');
+    if (histModal && !histModal.classList.contains('hidden')) histModal.classList.add('hidden');
     isTaskHistoryOpen = false;
 
     if (open) {
-        if (std) std.classList.add('hidden');
         if (frm) frm.classList.remove('hidden');
         updateCategoryDropdowns();
         if (isEdit && taskId) {
@@ -3045,10 +3052,18 @@ function toggleTaskInlineForm(open, isEdit = false, taskId = null) {
                 const titleInput = document.getElementById('inline-task-title');
                 if (titleInput) titleInput.value = t.title;
                 const catInput = document.getElementById('inline-task-cat');
-                if (catInput) catInput.value = t.category || 'Not Selected';
+                if (catInput) {
+                    if (t.category && !Array.from(catInput.options).some(o => o.value === t.category)) {
+                        const opt = document.createElement('option');
+                        opt.value = t.category;
+                        opt.textContent = t.category;
+                        catInput.appendChild(opt);
+                    }
+                    catInput.value = t.category || 'Not Selected';
+                }
                 selectedInlineTaskCourse = t.course || ((window.appState.courses && window.appState.courses[0]) ? window.appState.courses[0].name : '');
                 const dueInput = document.getElementById('inline-task-due');
-                if (dueInput) dueInput.value = t.dueDate;
+                if (dueInput) dueInput.value = t.dueDate || '';
                 const remTimeInput = document.getElementById('inline-task-reminder-time');
                 if (remTimeInput) remTimeInput.value = t.reminderTime || '';
                 const descInput = document.getElementById('inline-task-desc');
@@ -3075,9 +3090,15 @@ function toggleTaskInlineForm(open, isEdit = false, taskId = null) {
         }
         handleTaskCategoryChange();
         syncAllCustomSelects();
+        if (typeof window.fpSyncDateTimeTriggerDisplays === 'function') {
+            window.fpSyncDateTimeTriggerDisplays();
+        }
     } else {
+        editingTaskId = null;
+        if (typeof window.closeFocusPulseDatePicker === 'function') window.closeFocusPulseDatePicker();
+        if (typeof window.closeFocusPulseTimePicker === 'function') window.closeFocusPulseTimePicker();
+        closeAllCustomSelectMenus();
         if (frm) frm.classList.add('hidden');
-        if (std) std.classList.remove('hidden');
     }
 }
 
@@ -3103,6 +3124,9 @@ window.openInlineReminderForm = function() {
     const titleInput = document.getElementById('inline-task-title');
     if (titleInput) titleInput.focus();
     syncAllCustomSelects();
+    if (typeof window.fpSyncDateTimeTriggerDisplays === 'function') {
+        window.fpSyncDateTimeTriggerDisplays();
+    }
 };
 
 function handleTaskCategoryChange() {
@@ -3133,14 +3157,15 @@ function handleInlineTaskSubmit(e) {
     const isRemTask = Boolean(remTimeVal) || rawCat === 'Reminder';
     const category = (!rawCat || rawCat === 'Not Selected') ? (isRemTask ? 'Reminder' : 'General') : rawCat;
     const subcategory = isRemTask ? 'Reminder' : 'General';
-    const dueDate = (document.getElementById('inline-task-due') ? document.getElementById('inline-task-due').value : '') || formatDateKey(new Date());
+    const dueDate = (document.getElementById('inline-task-due') ? document.getElementById('inline-task-due').value : '').trim();
     const description = document.getElementById('inline-task-desc') ? document.getElementById('inline-task-desc').value : '';
 
     let remTs = null;
     let remLabel = '';
     if (remTimeVal) {
         const parts = remTimeVal.split(':');
-        const dp = dueDate.split('-');
+        const effectiveDate = dueDate || formatDateKey(new Date());
+        const dp = effectiveDate.split('-');
         if (parts.length === 2 && dp.length === 3) {
             const targetDt = new Date(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]), Number(parts[0]), Number(parts[1]), 0, 0);
             if (!isNaN(targetDt.getTime())) {
@@ -3163,11 +3188,34 @@ function handleInlineTaskSubmit(e) {
             t.subcategory = subcategory;
             t.course = assignedCourse;
             t.dueDate = dueDate;
+            t.isQuickAdd = Boolean(!dueDate && !remTimeVal && category !== 'Reminder');
+            if (t.isQuickAdd) {
+                t.dailyReminderHour = 14;
+            } else {
+                delete t.dailyReminderHour;
+            }
             t.description = description;
             t.isReminder = isRemTask;
-            t.reminderTime = remTimeVal || '';
-            t.reminderTimeLabel = remLabel || t.reminderTimeLabel || '';
-            t.reminderAtMs = remTs || t.reminderAtMs || null;
+            if (remTimeVal) {
+                t.reminderTime = remTimeVal;
+                t.reminderTimeLabel = remLabel || t.reminderTimeLabel || '';
+                t.reminderAtMs = remTs || t.reminderAtMs || null;
+            } else {
+                t.reminderTime = '';
+                t.reminderTimeLabel = '';
+                t.reminderAtMs = null;
+                if (t.reminderId && Array.isArray(window.appState.customReminders)) {
+                    const oldRem = window.appState.customReminders.find(r => r && r.id === t.reminderId);
+                    if (oldRem) {
+                        oldRem.fired = true;
+                        oldRem.archived = true;
+                        oldRem.updatedAt = Date.now();
+                        if (typeof window.fpRecordMutation === 'function') {
+                            window.fpRecordMutation('reminder_upsert', oldRem.id, null, JSON.parse(JSON.stringify(oldRem)));
+                        }
+                    }
+                }
+            }
             if (remTs) {
                 if (!Array.isArray(window.appState.customReminders)) window.appState.customReminders = [];
                 const remId = t.reminderId || ('rem-' + Date.now());
@@ -3178,6 +3226,7 @@ function handleInlineTaskSubmit(e) {
                     existingRem.triggerAtMs = remTs;
                     existingRem.timeLabel = remLabel;
                     existingRem.fired = Boolean(t.completed);
+                    existingRem.archived = false;
                     existingRem.updatedAt = Date.now();
                     if (typeof window.fpRecordMutation === 'function') {
                         window.fpRecordMutation('reminder_upsert', remId, null, JSON.parse(JSON.stringify(existingRem)));
@@ -3189,8 +3238,8 @@ function handleInlineTaskSubmit(e) {
                         window.fpRecordMutation('reminder_upsert', remId, null, JSON.parse(JSON.stringify(createdRem)));
                     }
                 }
-                if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
             }
+            if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
             t.updatedAt = Date.now();
             if (typeof window.fpRecordMutation === 'function') {
                 window.fpRecordMutation('task_upsert', t.id, null, JSON.parse(JSON.stringify(t)));
@@ -3215,12 +3264,14 @@ function handleInlineTaskSubmit(e) {
             if (typeof window.fpRecordMutation === 'function') {
                 window.fpRecordMutation('reminder_upsert', remId, null, JSON.parse(JSON.stringify(newRem)));
             }
-            if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
         }
+        const isNoDue = !dueDate && !isRemTask;
         const createdTask = {
             id: remId ? ('task-' + remId) : ('task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5)),
             reminderId: remId,
             isReminder: isRemTask,
+            isQuickAdd: isNoDue,
+            ...(isNoDue ? { dailyReminderHour: 14 } : {}),
             title,
             category,
             subcategory,
@@ -3239,6 +3290,7 @@ function handleInlineTaskSubmit(e) {
         if (typeof window.fpRecordMutation === 'function') {
             window.fpRecordMutation('task_upsert', createdTask.id, null, JSON.parse(JSON.stringify(createdTask)));
         }
+        if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
         showNotification(isRemTask ? "Reminder Added ⏰" : "Task Added", `Added "${title}"${remLabel ? ' for ' + remLabel : (assignedCourse ? ' under ' + assignedCourse : '')} to Tasks.`, "success");
     }
     if (typeof rememberLastUsedTaskCategory === 'function' && category && category !== 'Reminder') {
@@ -4215,6 +4267,21 @@ const CUSTOM_SELECT_IDS = [
 function syncCustomSelect(selectId, iconClass = 'fa-solid fa-folder') {
     const selectEl = document.getElementById(selectId);
     if (!selectEl) return;
+
+    // Defensively unwrap any generic .fp-ui-select-wrap so duplicate triggers never appear side by side
+    const legacyUiWrap = selectEl.closest('.fp-ui-select-wrap');
+    if (legacyUiWrap && legacyUiWrap.parentNode) {
+        const legacyParent = legacyUiWrap.parentNode;
+        legacyParent.insertBefore(selectEl, legacyUiWrap);
+        legacyUiWrap.remove();
+        delete selectEl.dataset.fpCustomSelectReady;
+        selectEl._fpWrap = null;
+        selectEl.style.position = '';
+        selectEl.style.opacity = '';
+        selectEl.style.pointerEvents = '';
+        selectEl.style.width = '';
+        selectEl.style.height = '';
+    }
 
     let wrapper = document.getElementById(`fp-custom-wrap-${selectId}`);
     if (!wrapper) {
@@ -7681,14 +7748,15 @@ window.quickAddInstantTask = function() {
             ? currentTaskCourseFilter
             : ((window.appState.courses && window.appState.courses[0]) ? window.appState.courses[0].name : ''))
         : '';
-    const todayKey = typeof formatDateKey === 'function' ? formatDateKey(new Date()) : new Date().toISOString().slice(0, 10);
     const createdQuickTask = {
         id: 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
         title,
         category: chosenCat,
         subcategory: 'General',
         course: assignedCourse,
-        dueDate: todayKey,
+        dueDate: '',
+        isQuickAdd: true,
+        dailyReminderHour: 14,
         description: '',
         completed: false,
         createdAt: Date.now(),
@@ -7699,10 +7767,11 @@ window.quickAddInstantTask = function() {
         window.fpRecordMutation('task_upsert', createdQuickTask.id, null, JSON.parse(JSON.stringify(createdQuickTask)));
     }
     if (input) input.value = '';
+    if (typeof syncNativeBackgroundReminders === 'function') syncNativeBackgroundReminders();
     if (typeof saveState === 'function') saveState(true);
     if (typeof window.updateUI === 'function') window.updateUI();
     if (typeof showNotification === 'function') {
-        showNotification('Task Added', `Queued "${title}" under ${chosenCat}.`, 'success');
+        showNotification('Quick Task Added', `Queued "${title}" (${chosenCat}) — no due date, reminds daily at 2:00 PM.`, 'success');
     }
 };
 
@@ -10022,11 +10091,20 @@ window.closeActivityRibbonModal = function() {
 // =========================================================================
 // CUSTOM IN-UI FOCUSPULSE DATE PICKER (Replaces Native OS Date Dialogs)
 // =========================================================================
-(function initFocusPulseDatePicker() {
-    let activeInput = null;
+(function initFocusPulseDateTimePickers() {
+    let activeDateInput = null;
+    let activeDateAnchor = null;
+    let allowEmptyDate = false;
     let viewYear = new Date().getFullYear();
     let viewMonth = new Date().getMonth();
-    let popoverEl = null;
+    let datePopoverEl = null;
+
+    let activeTimeInput = null;
+    let activeTimeAnchor = null;
+    let timePopoverEl = null;
+    let tpHour12 = 9;
+    let tpMinute = 0;
+    let tpMeridiem = 'AM';
 
     const toIso = (d) => {
         const y = d.getFullYear();
@@ -10041,62 +10119,174 @@ window.closeActivityRibbonModal = function() {
         return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     };
 
-    const ensurePopover = () => {
-        if (popoverEl && document.body.contains(popoverEl)) return popoverEl;
-        popoverEl = document.createElement('div');
-        popoverEl.id = 'fp-datepicker-popover';
-        popoverEl.className = 'fp-datepicker-popover hidden glass-panel rounded-2xl border shadow-2xl p-3 select-none';
-        popoverEl.setAttribute('role', 'dialog');
-        popoverEl.setAttribute('aria-label', 'Choose Date');
-        popoverEl.addEventListener('mousedown', (e) => e.stopPropagation());
-        popoverEl.addEventListener('click', (e) => e.stopPropagation());
-        document.body.appendChild(popoverEl);
-        return popoverEl;
+    const parseTime24 = (val) => {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(String(val || '').trim());
+        if (!m) return null;
+        const h24 = Number(m[1]);
+        const min = Number(m[2]);
+        if (h24 < 0 || h24 > 23 || min < 0 || min > 59) return null;
+        return { h24, min };
     };
 
-    const commitDate = (isoStr) => {
-        if (!activeInput) return;
-        const minStr = activeInput.getAttribute('min') || '';
-        const maxStr = activeInput.getAttribute('max') || '';
-        if (minStr && isoStr < minStr) return;
-        if (maxStr && isoStr > maxStr) return;
-        activeInput.value = isoStr;
-        activeInput.dispatchEvent(new Event('input', { bubbles: true }));
-        activeInput.dispatchEvent(new Event('change', { bubbles: true }));
-        if (typeof window.playUiSound === 'function') window.playUiSound('tap');
-        closePicker();
+    const formatDateDisplay = (iso) => {
+        const parsed = parseIso(iso);
+        if (!parsed) return 'No due date (2:00 PM daily)';
+        const todayIso = toIso(new Date());
+        const formatted = parsed.toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' });
+        if (iso === todayIso) return `${formatted} • Today`;
+        return formatted;
     };
 
-    const positionPopover = (anchor) => {
-        const pop = ensurePopover();
+    const formatTimeDisplay = (hhmm) => {
+        const parsed = parseTime24(hhmm);
+        if (!parsed) return '--:-- -- (Optional)';
+        const mer = parsed.h24 >= 12 ? 'PM' : 'AM';
+        const h12 = (parsed.h24 % 12) || 12;
+        return `${String(h12).padStart(2, '0')}:${String(parsed.min).padStart(2, '0')} ${mer}`;
+    };
+
+    const syncTriggerDisplays = () => {
+        document.querySelectorAll('[data-fp-date-target]').forEach(btn => {
+            const targetId = btn.getAttribute('data-fp-date-target');
+            const inp = targetId ? document.getElementById(targetId) : null;
+            const span = btn.querySelector('span') || document.getElementById(`${targetId}-display`);
+            if (inp && span) {
+                span.textContent = formatDateDisplay(inp.value);
+                span.style.color = inp.value ? 'var(--v-fg)' : 'var(--v-fg2)';
+            }
+        });
+        document.querySelectorAll('[data-fp-time-target]').forEach(btn => {
+            const targetId = btn.getAttribute('data-fp-time-target');
+            const inp = targetId ? document.getElementById(targetId) : null;
+            const span = btn.querySelector('span') || document.getElementById(`${targetId}-display`);
+            if (inp && span) {
+                span.textContent = formatTimeDisplay(inp.value);
+                span.style.color = inp.value ? 'var(--v-fg)' : 'var(--v-fg3)';
+            }
+        });
+    };
+    window.fpSyncDateTimeTriggerDisplays = syncTriggerDisplays;
+
+    const enhanceNativeDateAndTimeInputs = (root = document) => {
+        try {
+            (root || document).querySelectorAll('input[type="date"], input[type="time"]').forEach(inp => {
+                if (inp.dataset.fpPickerEnhanced === '1') return;
+                if (inp.closest('.fp-native-picker-wrap')) return;
+                inp.dataset.fpPickerEnhanced = '1';
+                inp.readOnly = true;
+                const isDate = inp.type === 'date';
+                const wrap = document.createElement('div');
+                wrap.className = 'fp-native-picker-wrap';
+                const iconBtn = document.createElement('button');
+                iconBtn.type = 'button';
+                iconBtn.className = 'fp-native-picker-icon-btn';
+                iconBtn.setAttribute('aria-label', isDate ? 'Open calendar' : 'Open time picker');
+                iconBtn.innerHTML = isDate
+                    ? '<i class="fa-regular fa-calendar text-xs"></i>'
+                    : '<i class="fa-regular fa-clock text-xs"></i>';
+                iconBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (isDate) openDatePickerForInput(inp, wrap, inp.hasAttribute('data-fp-date-allow-empty'));
+                    else openTimePickerForInput(inp, wrap);
+                });
+                if (inp.parentNode) {
+                    inp.parentNode.insertBefore(wrap, inp);
+                    wrap.appendChild(inp);
+                    wrap.appendChild(iconBtn);
+                }
+            });
+        } catch (_) {}
+    };
+
+    const ensureDatePopover = () => {
+        if (datePopoverEl && document.body.contains(datePopoverEl)) return datePopoverEl;
+        datePopoverEl = document.createElement('div');
+        datePopoverEl.id = 'fp-datepicker-popover';
+        datePopoverEl.className = 'fp-datepicker-popover hidden select-none';
+        datePopoverEl.setAttribute('role', 'dialog');
+        datePopoverEl.setAttribute('aria-label', 'Choose Date');
+        datePopoverEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+        datePopoverEl.addEventListener('click', (e) => e.stopPropagation());
+        document.body.appendChild(datePopoverEl);
+        return datePopoverEl;
+    };
+
+    const ensureTimePopover = () => {
+        if (timePopoverEl && document.body.contains(timePopoverEl)) return timePopoverEl;
+        timePopoverEl = document.createElement('div');
+        timePopoverEl.id = 'fp-timepicker-popover';
+        timePopoverEl.className = 'fp-timepicker-popover hidden select-none';
+        timePopoverEl.setAttribute('role', 'dialog');
+        timePopoverEl.setAttribute('aria-label', 'Choose Time');
+        timePopoverEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+        timePopoverEl.addEventListener('click', (e) => e.stopPropagation());
+        document.body.appendChild(timePopoverEl);
+        return timePopoverEl;
+    };
+
+    const closeDatePicker = () => {
+        activeDateInput = null;
+        activeDateAnchor = null;
+        if (datePopoverEl) datePopoverEl.classList.add('hidden');
+    };
+
+    const closeTimePicker = () => {
+        activeTimeInput = null;
+        activeTimeAnchor = null;
+        if (timePopoverEl) timePopoverEl.classList.add('hidden');
+    };
+
+    const positionFloatingPopover = (pop, anchor, approxW, approxH) => {
+        if (!pop || !anchor) return;
         const rect = anchor.getBoundingClientRect();
-        const pw = 258;
-        const ph = 296;
+        const pw = Math.min(approxW || 264, Math.max(200, window.innerWidth - 20));
+        pop.style.width = `${pw}px`;
+        const measuredH = pop.offsetHeight || approxH || 290;
         let left = rect.left;
-        if (left + pw > window.innerWidth - 10) left = Math.max(10, window.innerWidth - pw - 10);
+        if (left + pw > window.innerWidth - 10) left = window.innerWidth - pw - 10;
+        if (left < 10) left = 10;
         let top = rect.bottom + 6;
-        if (top + ph > window.innerHeight - 10) {
-            top = Math.max(10, rect.top - ph - 6);
+        if (top + measuredH > window.innerHeight - 10) {
+            const aboveTop = rect.top - measuredH - 6;
+            top = aboveTop >= 10 ? aboveTop : Math.max(10, window.innerHeight - measuredH - 10);
         }
         pop.style.left = `${Math.round(left)}px`;
         pop.style.top = `${Math.round(top)}px`;
     };
 
+    const commitDate = (isoStr) => {
+        if (!activeDateInput) return;
+        const nextVal = String(isoStr || '').trim();
+        if (nextVal) {
+            const minStr = activeDateInput.getAttribute('min') || '';
+            const maxStr = activeDateInput.getAttribute('max') || '';
+            if (minStr && nextVal < minStr) return;
+            if (maxStr && nextVal > maxStr) return;
+        }
+        activeDateInput.value = nextVal;
+        syncTriggerDisplays();
+        activeDateInput.dispatchEvent(new Event('input', { bubbles: true }));
+        activeDateInput.dispatchEvent(new Event('change', { bubbles: true }));
+        if (typeof window.playUiSound === 'function') window.playUiSound('tap');
+        closeDatePicker();
+    };
+
     const renderCalendar = () => {
-        const pop = ensurePopover();
-        if (!activeInput) return;
+        const pop = ensureDatePopover();
+        if (!activeDateInput) return;
         const today = new Date();
         const todayIso = toIso(today);
-        const selIso = parseIso(activeInput.value) ? activeInput.value : '';
-        const minStr = activeInput.getAttribute('min') || '';
-        const maxStr = activeInput.getAttribute('max') || '';
+        const selIso = parseIso(activeDateInput.value) ? activeDateInput.value : '';
+        const minStr = activeDateInput.getAttribute('min') || '';
+        const maxStr = activeDateInput.getAttribute('max') || '';
         const monthTitle = new Date(viewYear, viewMonth, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
         const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
         const dayCells = [];
         for (let b = 0; b < firstDayOfWeek; b++) {
-            dayCells.push(`<span></span>`);
+            dayCells.push('<span></span>');
         }
         for (let day = 1; day <= daysInMonth; day++) {
             const iso = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -10117,11 +10307,11 @@ window.closeActivityRibbonModal = function() {
 
         pop.innerHTML = `
             <div class="flex items-center justify-between gap-1 pb-2 mb-2 border-b" style="border-color:var(--v-bdr2)">
-                <button type="button" data-fp-dp-nav="-1" class="w-7 h-7 rounded-lg flex items-center justify-center border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg1);color:var(--v-fg);" aria-label="Previous month">
+                <button type="button" data-fp-dp-nav="-1" class="w-7 h-7 rounded-lg flex items-center justify-center border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg);" aria-label="Previous month">
                     <i class="fa-solid fa-chevron-left text-[10px]"></i>
                 </button>
                 <span class="text-xs font-extrabold tracking-tight" style="color:var(--v-fg)">${monthTitle}</span>
-                <button type="button" data-fp-dp-nav="1" class="w-7 h-7 rounded-lg flex items-center justify-center border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg1);color:var(--v-fg);" aria-label="Next month">
+                <button type="button" data-fp-dp-nav="1" class="w-7 h-7 rounded-lg flex items-center justify-center border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg);" aria-label="Next month">
                     <i class="fa-solid fa-chevron-right text-[10px]"></i>
                 </button>
             </div>
@@ -10131,10 +10321,11 @@ window.closeActivityRibbonModal = function() {
             <div class="grid grid-cols-7 gap-1 text-center">
                 ${dayCells.join('')}
             </div>
-            <div class="flex items-center justify-between gap-1.5 pt-2.5 mt-2 border-t" style="border-color:var(--v-bdr2)">
-                <button type="button" data-fp-pick-date="${todayIso}" class="flex-1 py-1 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg1);color:var(--v-accent);">Today</button>
-                <button type="button" data-fp-pick-date="${toIso(tomorrow)}" class="flex-1 py-1 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg1);color:var(--v-fg);">Tomorrow</button>
-                <button type="button" data-fp-pick-date="${toIso(plus7)}" class="flex-1 py-1 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg1);color:var(--v-fg);">+7d</button>
+            <div class="flex items-center justify-between gap-1 pt-2.5 mt-2 border-t flex-wrap" style="border-color:var(--v-bdr2)">
+                <button type="button" data-fp-pick-date="${todayIso}" class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-accent);">Today</button>
+                <button type="button" data-fp-pick-date="${toIso(tomorrow)}" class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg);">Tomorrow</button>
+                <button type="button" data-fp-pick-date="${toIso(plus7)}" class="flex-1 py-1 px-1.5 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg);">+7d</button>
+                ${allowEmptyDate ? `<button type="button" data-fp-pick-date="" class="w-full mt-1 py-1 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg2);">No due date (Daily 2:00 PM)</button>` : ''}
             </div>
         `;
 
@@ -10148,54 +10339,237 @@ window.closeActivityRibbonModal = function() {
             });
         });
         pop.querySelectorAll('[data-fp-pick-date]').forEach(btn => {
-            btn.addEventListener('click', () => commitDate(btn.getAttribute('data-fp-pick-date')));
+            btn.addEventListener('click', () => commitDate(btn.getAttribute('data-fp-pick-date') || ''));
         });
     };
 
-    const openPickerForInput = (inputEl) => {
+    const openDatePickerForInput = (inputEl, anchorEl = null, allowEmpty = false) => {
         if (!inputEl) return;
-        activeInput = inputEl;
+        closeTimePicker();
+        activeDateInput = inputEl;
+        activeDateAnchor = anchorEl || inputEl;
+        allowEmptyDate = Boolean(allowEmpty);
         const parsed = parseIso(inputEl.value) || new Date();
         viewYear = parsed.getFullYear();
         viewMonth = parsed.getMonth();
-        const pop = ensurePopover();
+        const pop = ensureDatePopover();
         pop.classList.remove('hidden');
         renderCalendar();
-        positionPopover(inputEl);
+        positionFloatingPopover(pop, activeDateAnchor, 264, allowEmptyDate ? 330 : 296);
     };
 
-    const closePicker = () => {
-        activeInput = null;
-        if (popoverEl) popoverEl.classList.add('hidden');
+    const commitTime = (hhmm) => {
+        if (!activeTimeInput) return;
+        activeTimeInput.value = hhmm;
+        syncTriggerDisplays();
+        activeTimeInput.dispatchEvent(new Event('input', { bubbles: true }));
+        activeTimeInput.dispatchEvent(new Event('change', { bubbles: true }));
+        if (typeof window.playUiSound === 'function') window.playUiSound('tap');
+        closeTimePicker();
     };
 
-    const handleDateInputTrigger = (e) => {
-        const target = e.target;
-        if (!target || target.tagName !== 'INPUT' || target.type !== 'date') return;
-        e.preventDefault();
-        openPickerForInput(target);
+    const to24HourString = () => {
+        let h24 = tpHour12 % 12;
+        if (tpMeridiem === 'PM') h24 += 12;
+        return `${String(h24).padStart(2, '0')}:${String(tpMinute).padStart(2, '0')}`;
     };
 
-    document.addEventListener('mousedown', handleDateInputTrigger, true);
+    const renderTimePicker = () => {
+        const pop = ensureTimePopover();
+        if (!activeTimeInput) return;
+        const hours = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+
+        pop.innerHTML = `
+            <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b" style="border-color:var(--v-bdr2)">
+                <span class="text-xs font-extrabold" style="color:var(--v-fg)">
+                    <i class="fa-regular fa-clock mr-1" style="color:var(--v-accent)"></i>
+                    ${String(tpHour12).padStart(2, '0')}:${String(tpMinute).padStart(2, '0')} ${tpMeridiem}
+                </span>
+                <div class="inline-flex rounded-lg p-0.5 border" style="background:var(--v-bg0);border-color:var(--v-bdr2);">
+                    <button type="button" data-fp-tp-mer="AM" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold transition ${tpMeridiem === 'AM' ? 'v-accent-btn' : ''}" style="${tpMeridiem === 'AM' ? '' : 'color:var(--v-fg2);'}">AM</button>
+                    <button type="button" data-fp-tp-mer="PM" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold transition ${tpMeridiem === 'PM' ? 'v-accent-btn' : ''}" style="${tpMeridiem === 'PM' ? '' : 'color:var(--v-fg2);'}">PM</button>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <div>
+                    <p class="text-[9.5px] font-extrabold uppercase tracking-wider mb-1" style="color:var(--v-fg3)">Hour</p>
+                    <div class="grid grid-cols-6 gap-1">
+                        ${hours.map(h => `<button type="button" data-fp-tp-hr="${h}" class="fp-tp-pill ${tpHour12 === h ? 'is-selected' : ''}">${h}</button>`).join('')}
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <p class="text-[9.5px] font-extrabold uppercase tracking-wider" style="color:var(--v-fg3)">Minute</p>
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" data-fp-tp-step="-1" class="w-5 h-5 rounded border text-[10px] font-bold flex items-center justify-center" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg);">-</button>
+                            <button type="button" data-fp-tp-step="1" class="w-5 h-5 rounded border text-[10px] font-bold flex items-center justify-center" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg);">+</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-6 gap-1">
+                        ${mins.map(m => `<button type="button" data-fp-tp-min="${m}" class="fp-tp-pill ${tpMinute === m ? 'is-selected' : ''}">${String(m).padStart(2, '0')}</button>`).join('')}
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-1.5 pt-2 border-t" style="border-color:var(--v-bdr2)">
+                    <button type="button" data-fp-tp-clear="1" class="px-2.5 py-1.5 rounded-lg text-[10px] font-bold border hover:opacity-85 transition" style="border-color:var(--v-bdr2);background:var(--v-bg0);color:var(--v-fg2);">Clear</button>
+                    <button type="button" data-fp-tp-apply="1" class="v-accent-btn flex-1 py-1.5 rounded-lg text-[10.5px] font-extrabold shadow-sm transition">Set Time</button>
+                </div>
+            </div>
+        `;
+
+        pop.querySelectorAll('[data-fp-tp-mer]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                tpMeridiem = btn.getAttribute('data-fp-tp-mer') || 'AM';
+                renderTimePicker();
+            });
+        });
+        pop.querySelectorAll('[data-fp-tp-hr]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                tpHour12 = Number(btn.getAttribute('data-fp-tp-hr')) || 12;
+                renderTimePicker();
+            });
+        });
+        pop.querySelectorAll('[data-fp-tp-min]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                tpMinute = Number(btn.getAttribute('data-fp-tp-min')) || 0;
+                renderTimePicker();
+            });
+        });
+        pop.querySelectorAll('[data-fp-tp-step]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const delta = Number(btn.getAttribute('data-fp-tp-step')) || 0;
+                tpMinute = (tpMinute + delta + 60) % 60;
+                renderTimePicker();
+            });
+        });
+        const clearBtn = pop.querySelector('[data-fp-tp-clear]');
+        if (clearBtn) clearBtn.addEventListener('click', () => commitTime(''));
+        const applyBtn = pop.querySelector('[data-fp-tp-apply]');
+        if (applyBtn) applyBtn.addEventListener('click', () => commitTime(to24HourString()));
+    };
+
+    const openTimePickerForInput = (inputEl, anchorEl = null) => {
+        if (!inputEl) return;
+        closeDatePicker();
+        activeTimeInput = inputEl;
+        activeTimeAnchor = anchorEl || inputEl;
+        const parsed = parseTime24(inputEl.value);
+        if (parsed) {
+            tpMeridiem = parsed.h24 >= 12 ? 'PM' : 'AM';
+            tpHour12 = (parsed.h24 % 12) || 12;
+            tpMinute = parsed.min;
+        } else {
+            const nowPlus = new Date(Date.now() + 30 * 60000);
+            const h24 = nowPlus.getHours();
+            tpMeridiem = h24 >= 12 ? 'PM' : 'AM';
+            tpHour12 = (h24 % 12) || 12;
+            tpMinute = Math.floor(nowPlus.getMinutes() / 5) * 5;
+        }
+        const pop = ensureTimePopover();
+        pop.classList.remove('hidden');
+        renderTimePicker();
+        positionFloatingPopover(pop, activeTimeAnchor, 264, 290);
+    };
+
     document.addEventListener('click', (e) => {
-        if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'date') {
+        const dateTriggerBtn = e.target.closest('[data-fp-date-target]');
+        if (dateTriggerBtn) {
             e.preventDefault();
+            e.stopPropagation();
+            const targetId = dateTriggerBtn.getAttribute('data-fp-date-target');
+            const targetInp = targetId ? document.getElementById(targetId) : null;
+            if (targetInp) {
+                if (activeDateInput === targetInp && datePopoverEl && !datePopoverEl.classList.contains('hidden')) {
+                    closeDatePicker();
+                } else {
+                    openDatePickerForInput(targetInp, dateTriggerBtn, dateTriggerBtn.hasAttribute('data-fp-date-allow-empty'));
+                }
+            }
             return;
         }
-        if (popoverEl && !popoverEl.classList.contains('hidden')) {
-            closePicker();
+
+        const timeTriggerBtn = e.target.closest('[data-fp-time-target]');
+        if (timeTriggerBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const targetId = timeTriggerBtn.getAttribute('data-fp-time-target');
+            const targetInp = targetId ? document.getElementById(targetId) : null;
+            if (targetInp) {
+                if (activeTimeInput === targetInp && timePopoverEl && !timePopoverEl.classList.contains('hidden')) {
+                    closeTimePicker();
+                } else {
+                    openTimePickerForInput(targetInp, timeTriggerBtn);
+                }
+            }
+            return;
+        }
+
+        const targetInput = e.target.closest('input[type="date"], input[type="time"]');
+        if (targetInput) {
+            e.preventDefault();
+            e.stopPropagation();
+            const anchor = targetInput.closest('.fp-native-picker-wrap') || targetInput;
+            if (targetInput.type === 'date') openDatePickerForInput(targetInput, anchor, targetInput.hasAttribute('data-fp-date-allow-empty'));
+            else openTimePickerForInput(targetInput, anchor);
+            return;
+        }
+
+        if (datePopoverEl && !datePopoverEl.classList.contains('hidden') && !datePopoverEl.contains(e.target)) {
+            closeDatePicker();
+        }
+        if (timePopoverEl && !timePopoverEl.classList.contains('hidden') && !timePopoverEl.contains(e.target)) {
+            closeTimePicker();
         }
     });
+
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && popoverEl && !popoverEl.classList.contains('hidden')) {
-            closePicker();
+        if (e.key !== 'Escape') return;
+        if (datePopoverEl && !datePopoverEl.classList.contains('hidden')) {
+            closeDatePicker();
+            return;
+        }
+        if (timePopoverEl && !timePopoverEl.classList.contains('hidden')) {
+            closeTimePicker();
+            return;
+        }
+        const taskModal = document.getElementById('task-inline-form-view');
+        if (taskModal && !taskModal.classList.contains('hidden') && typeof toggleTaskInlineForm === 'function') {
+            toggleTaskInlineForm(false);
         }
     });
+
     window.addEventListener('resize', () => {
-        if (activeInput && popoverEl && !popoverEl.classList.contains('hidden')) {
-            positionPopover(activeInput);
+        if (activeDateAnchor && datePopoverEl && !datePopoverEl.classList.contains('hidden')) {
+            positionFloatingPopover(datePopoverEl, activeDateAnchor, 264, allowEmptyDate ? 330 : 296);
+        }
+        if (activeTimeAnchor && timePopoverEl && !timePopoverEl.classList.contains('hidden')) {
+            positionFloatingPopover(timePopoverEl, activeTimeAnchor, 264, 290);
         }
     });
-    window.openFocusPulseDatePicker = openPickerForInput;
-    window.closeFocusPulseDatePicker = closePicker;
+
+    const pickerDomObserver = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+            if (m.addedNodes && m.addedNodes.length) {
+                for (const node of m.addedNodes) {
+                    if (node.nodeType === 1) enhanceNativeDateAndTimeInputs(node);
+                }
+            }
+        }
+    });
+    if (document.body) {
+        pickerDomObserver.observe(document.body, { childList: true, subtree: true });
+        enhanceNativeDateAndTimeInputs(document);
+        syncTriggerDisplays();
+    } else {
+        document.addEventListener('DOMContentLoaded', () => {
+            if (document.body) pickerDomObserver.observe(document.body, { childList: true, subtree: true });
+            enhanceNativeDateAndTimeInputs(document);
+            syncTriggerDisplays();
+        });
+    }
+
+    window.openFocusPulseDatePicker = openDatePickerForInput;
+    window.closeFocusPulseDatePicker = closeDatePicker;
+    window.openFocusPulseTimePicker = openTimePickerForInput;
+    window.closeFocusPulseTimePicker = closeTimePicker;
 })();

@@ -23,6 +23,7 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
         const val KEY_NATIVE_POMO_FINISHED_MS = "native_pomo_finished_ms"
 
         const val ACTION_DAILY_TASKS_8AM = "com.focuspulse.app.ACTION_DAILY_TASKS_8AM"
+        const val ACTION_DAILY_QUICK_TASKS_2PM = "com.focuspulse.app.ACTION_DAILY_QUICK_TASKS_2PM"
         const val ACTION_DAILY_HABITS_7PM = "com.focuspulse.app.ACTION_DAILY_HABITS_7PM"
         const val ACTION_WATER_REMINDER = "com.focuspulse.app.ACTION_WATER_REMINDER"
         const val ACTION_CUSTOM_REMINDER = "com.focuspulse.app.ACTION_CUSTOM_REMINDER"
@@ -34,6 +35,7 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
         private const val REQ_TASKS_8AM = 4001
         private const val REQ_HABITS_7PM = 4002
         private const val REQ_WATER = 4003
+        private const val REQ_QUICK_TASKS_2PM = 4005
         private const val REQ_POMO_COMPLETE = 4010
         private const val REQ_CUSTOM_BASE = 4100
 
@@ -116,6 +118,7 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
             val enabled = json.optBoolean("enabled", true)
 
             cancelAlarm(context, REQ_TASKS_8AM, ACTION_DAILY_TASKS_8AM)
+            cancelAlarm(context, REQ_QUICK_TASKS_2PM, ACTION_DAILY_QUICK_TASKS_2PM)
             cancelAlarm(context, REQ_HABITS_7PM, ACTION_DAILY_HABITS_7PM)
             if (!enabled) {
                 cancelAlarm(context, REQ_WATER, ACTION_WATER_REMINDER)
@@ -130,6 +133,8 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
             if (json.optBoolean("tasksEnabled", true)) {
                 val cal8 = nextTriggerAtHourMinute(8, 0)
                 scheduleAt(context, REQ_TASKS_8AM, ACTION_DAILY_TASKS_8AM, cal8.timeInMillis)
+                val cal14 = nextTriggerAtHourMinute(14, 0)
+                scheduleAt(context, REQ_QUICK_TASKS_2PM, ACTION_DAILY_QUICK_TASKS_2PM, cal14.timeInMillis)
             }
 
             // 2. 7:00 PM daily unmarked habits alarm
@@ -350,6 +355,18 @@ class FocusPulseReminderReceiver : BroadcastReceiver() {
                         "tasks",
                         "Today's Due Tasks 📋 ($dueCnt)",
                         "Morning reminder: \"$firstTitle\"${if (dueCnt > 1) " and ${dueCnt - 1} more due today." else " is due today."}"
+                    )
+                }
+                scheduleAll(context, resetWaterTimer = false)
+            }
+            ACTION_DAILY_QUICK_TASKS_2PM -> {
+                val quickCnt = json.optInt("quickNoDueCount", 0)
+                if (quickCnt > 0 && json.optBoolean("tasksEnabled", true) && OfflineSyncDeltaStore.markQuickTasks2PmAlertShownToday(context, todayKey)) {
+                    val firstTitle = json.optString("firstQuickNoDueTitle", "Quick task")
+                    helper.showNotification(
+                        "tasks",
+                        "2:00 PM Task Reminder 📌 ($quickCnt)",
+                        "\"$firstTitle\"${if (quickCnt > 1) " and ${quickCnt - 1} more waiting" else " is waiting"} — complete it or set a due date."
                     )
                 }
                 scheduleAll(context, resetWaterTimer = false)
